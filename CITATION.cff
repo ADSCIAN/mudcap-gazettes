@@ -1,9 +1,18 @@
 cff-version: 1.2.0
-message: "If you use this software or its tables, please cite it as below."
-title: "mudcap-gazettes: natural-disaster recognition acts from the French and Belgian official gazettes"
+message: "If you use this software or its tables, please cite it as below, and acknowledge the sources listed under references."
+title: "mudcap-gazettes: natural-disaster recognition acts from the Journal officiel, GASPAR and the Moniteur belge, linked to Eurostat LAU and NUTS 2024"
+abstract: >-
+  Software and derived tables of the acts recognizing natural disasters in
+  France (catastrophe naturelle decrees, from the Journal officiel de la
+  République française and the GASPAR register) and Belgium (calamity acts,
+  from the Moniteur belge / Belgisch Staatsblad), 1978 to 2026, with each
+  recognized municipality linked to the Eurostat GISCO LAU and NUTS 2024
+  classifications.
 type: software
 authors:
-  - name: ADSCIAN
+  - given-names: Damien
+    family-names: Delforge
+    affiliation: ADSCIAN
 version: 1.0.0
 date-released: 2026-12-20
 license: MIT
@@ -16,3 +25,32 @@ keywords:
   - official gazette
   - LAU
   - NUTS
+references:
+  - type: database
+    title: "Journal officiel de la République française (JORF), open data"
+    authors:
+      - name: "Direction de l'information légale et administrative (DILA)"
+    url: "https://echanges.dila.gouv.fr/OPENDATA/JORF/"
+    license-url: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+  - type: database
+    title: "GASPAR: Gestion assistée des procédures administratives relatives aux risques, arrêtés de catastrophe naturelle"
+    authors:
+      - name: "Ministère de la Transition écologique, Direction générale de la prévention des risques"
+    url: "https://www.data.gouv.fr/api/1/datasets/r/d6fb9e18-b66b-499c-8284-46a3595579cc"
+    license-url: "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+  - type: database
+    title: "Moniteur belge / Belgisch Staatsblad"
+    authors:
+      - name: "Service public fédéral Justice"
+    url: "https://www.ejustice.just.fgov.be"
+  - type: data
+    title: "Local Administrative Units (LAU) 2024 and NUTS 2024 correspondence and boundaries"
+    authors:
+      - name: "Eurostat, GISCO"
+    url: "https://ec.europa.eu/eurostat/web/gisco"
+    notes: "Administrative boundaries © EuroGeographics."
+  - type: data
+    title: "Administrative units of Belgium (municipalities and sub-municipalities)"
+    authors:
+      - name: "Statbel"
+    url: "https://public.opendatasoft.com/explore/dataset/georef-belgium-municipality-millesime/"

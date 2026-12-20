@@ -150,6 +150,18 @@ table.
 - **Communes merged or abolished since a French decree** that GISCO no longer
   knows keep their NUTS code but no LAU.
 
+## Citation
+
+Cite the software as given in `CITATION.cff`. When the tables are released,
+they carry this title:
+
+> Natural-disaster recognition acts in France and Belgium, 1978–2026: CatNat
+> decrees from the Journal officiel and the GASPAR register, and calamity acts
+> from the Moniteur belge / Belgisch Staatsblad, linked to Eurostat LAU and
+> NUTS 2024.
+
+Please also acknowledge the sources below, as their licences require.
+
 ## Sources and licences
 
 | Source | Licence |
