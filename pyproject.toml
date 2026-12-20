@@ -1,11 +1,26 @@
 [project]
 name = "mudcap-gazettes"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Natural-disaster recognition acts from the French Journal officiel and the Moniteur belge, as harmonized tables mapped to LAU and NUTS."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "ADSCIAN" }]
+authors = [
+    { name = "Damien Delforge" },
+    { name = "Alice Alonso" },
+    { name = "Bram Valkenborg" },
+]
+keywords = ["natural disasters", "floods", "official gazette", "catastrophe naturelle", "calamité", "LAU", "NUTS"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Typing :: Typed",
+]
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.12",
@@ -16,15 +31,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Fallbacks for the Belgian pipeline: OCR of scanned acts and the scope reader.
-llm = ["mistralai>=1.0", "pydantic>=2.0"]
-# Belgian name resolution (point-in-polygon) and the notebook.
+# Belgian pipeline: OCR of scanned acts and the scope fallback. The client is
+# imported from mistralai.client, which needs mistralai 3 or later.
+llm = ["mistralai>=3.0", "pydantic>=2.0"]
+# GISCO boundaries for maps (common.maps).
 geo = ["geopandas>=1.0", "shapely>=2.0"]
 notebook = [
     "geopandas>=1.0",
     "matplotlib>=3.8",
     "jupyter>=1.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/ADSCIAN/mudcap-gazettes"
+Changelog = "https://github.com/ADSCIAN/mudcap-gazettes/blob/main/CHANGELOG.md"
 
 [project.scripts]
 mudcap-gazettes = "mudcap_gazettes.cli:main"
@@ -42,6 +62,21 @@ dev = [
 [build-system]
 requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/mudcap_gazettes/__init__.py"
+
+# The source package carries the code, tests, notebook and documentation only.
+[tool.hatch.build.targets.sdist]
+include = [
+    "src",
+    "tests",
+    "notebooks",
+    "README.md",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "LICENSE",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mudcap_gazettes"]

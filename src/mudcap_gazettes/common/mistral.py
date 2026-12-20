@@ -7,6 +7,7 @@ fallback and flag the affected records instead of failing.
 """
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -47,5 +48,10 @@ def client() -> Any | None:
     try:
         from mistralai.client import Mistral
     except ImportError:
+        print(
+            "MISTRAL_API_KEY is set but mistralai>=3 is not installed "
+            "(install the 'llm' extra); OCR and the scope fallback are skipped",
+            file=sys.stderr,
+        )
         return None
     return Mistral(api_key=api_key)

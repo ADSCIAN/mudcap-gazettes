@@ -1608,7 +1608,6 @@ wheels = [
 
 [[package]]
 name = "mudcap-gazettes"
-version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -1650,7 +1649,7 @@ requires-dist = [
     { name = "geopandas", marker = "extra == 'notebook'", specifier = ">=1.0" },
     { name = "jupyter", marker = "extra == 'notebook'", specifier = ">=1.0" },
     { name = "matplotlib", marker = "extra == 'notebook'", specifier = ">=3.8" },
-    { name = "mistralai", marker = "extra == 'llm'", specifier = ">=1.0" },
+    { name = "mistralai", marker = "extra == 'llm'", specifier = ">=3.0" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pyarrow", specifier = ">=15.0" },
@@ -1658,7 +1657,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.31" },
     { name = "shapely", marker = "extra == 'geo'", specifier = ">=2.0" },
 ]
-provides-extras = ["llm", "geo", "notebook"]
+provides-extras = ["geo", "llm", "notebook"]
 
 [package.metadata.requires-dev]
 dev = [
