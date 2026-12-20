@@ -23,6 +23,8 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 
+from mudcap_gazettes import __version__
+
 
 def _parser() -> argparse.ArgumentParser:
     """Build the argument parser.
@@ -37,6 +39,7 @@ def _parser() -> argparse.ArgumentParser:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument("--version", action="version", version=__version__)
     countries = parser.add_subparsers(dest="group", required=True)
 
     fr = countries.add_parser("fr", help="French CatNat decrees")

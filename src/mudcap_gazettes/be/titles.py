@@ -197,6 +197,9 @@ ACT_CATEGORIES = {
     "assimilant": "recognition",
     "visant à reconnaître": "recognition",
     "étendant": "extension",
+    # Federal-era wording of the same operation; longer than "portant", so the
+    # alternation below tries it first.
+    "portant élargissement": "extension",
     "modifiant": "amendment",
     "insérant": "amendment",
     "complétant": "amendment",
@@ -209,6 +212,7 @@ ACT_CATEGORIES = {
     "instituant": "procedural",
     "fixant": "procedural",
     "octroyant": "procedural",
+    "déterminant": "procedural",
 }
 
 # Longest first, so "visant à reconnaître" is not shadowed by a shorter verb.

@@ -67,5 +67,10 @@ one package with a single command line, one output schema and one geography.
   Province headings in their lists ("In de provincie Limburg") are no longer
   taken for places, and OCR slips and pre-1977 names have aliases, each checked
   against its list heading.
+- **Federal extensions:** the "portant élargissement de l'étendue géographique"
+  acts are now extensions, not procedural acts, so their communes count as
+  recognized. "déterminant" titles are procedural.
+- **LAU names:** they now use GISCO's national name ("Aalst"), not its Latin
+  name, which in Flanders is the French exonym ("Alost").
 - **Sections lists:** a list ending in ")." no longer leaves ")" on the last
   name.

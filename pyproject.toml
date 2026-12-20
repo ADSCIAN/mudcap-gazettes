@@ -1,6 +1,6 @@
 [project]
 name = "mudcap-gazettes"
-version = "1.0.0.dev0"
+version = "1.0.0"
 description = "Natural-disaster recognition acts from the French Journal officiel and the Moniteur belge, as harmonized tables mapped to LAU and NUTS."
 readme = "README.md"
 license = "MIT"

@@ -78,6 +78,7 @@ HAZARD_TYPE_BY_CODE: dict[str, str] = {
     "SEI": "Earthquake",
     "VOL": "Volcanic activity",
     "RAZ": "Storm surge",
+    # "Divers": GASPAR's catch-all, used for one 1992 decree; left untyped.
     "DIV": "",
 }
 
@@ -630,7 +631,7 @@ def _rows_for(
         for _, g in group.iterrows():
             recognised_names.add(_norm_name(g["commune"]))
             code = g["hazard_code"]
-            if not hazard_type_from_code(code):
+            if code not in HAZARD_TYPE_BY_CODE:
                 report["unmapped_hazard"].add(code)
             rows.append(
                 {

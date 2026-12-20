@@ -90,7 +90,7 @@ def place_rows(
                         {
                             **base,
                             "lau_id": unit["lau_id"],
-                            "lau_name": unit["lau_name_latin"] or unit["lau_name"],
+                            "lau_name": unit["lau_name"],
                             "nuts3": unit["nuts3"],
                             "nuts3_name": unit["nuts3_name"],
                             "nuts2": unit["nuts2"],

@@ -114,3 +114,11 @@ def test_province_headings_are_not_places() -> None:
     ):
         assert r.resolve(heading) == ((), "heading"), heading
     assert r.resolve("Brabant wallon") == (("BE31",), "province")
+
+
+def test_federal_extension_wording() -> None:
+    title = (
+        "Arrêté royal portant élargissement de l'étendue géographique de la "
+        "calamité publique reconnue par l'arrêté royal du 3 mai 1984"
+    )
+    assert titles.extract_act_category(title) == "extension"
