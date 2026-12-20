@@ -684,7 +684,8 @@ def add_locations(records: list[Record], use_llm: bool = True) -> LocationReport
             if fallback:
                 columns = fallback
 
-        record["location_terms"] = columns["location_terms"]
+        for column in LOCATION_COLUMNS:
+            record[column] = columns[column]
         report.scopes[columns["location_scope"]] += 1
         report.rejects.update(dropped)
         if columns["location_scope"] == "unparsed":

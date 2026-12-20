@@ -152,6 +152,11 @@ def add_event_dates(records: list[Record]) -> tuple[list[Record], list[Record]]:
         )
         record["event_start_date"] = start
         record["event_end_date"] = end
+        # "day": bounds the act states to the day; "period": a month or a year
+        # the act names, widened to its first and last day.
+        record["event_date_precision"] = (
+            "period" if is_approximate else "day" if start else ""
+        )
         if is_approximate:
             approximate.append(record)
         elif not start and record["hazard_terms"]:
