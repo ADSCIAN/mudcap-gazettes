@@ -15,7 +15,10 @@ that applies, recorded as ``match_method``:
   ("Beaumont (sections de Leugnies, Strée et Thirimont)");
 - ``merged-2025`` - a municipality created on 1 January 2025, expanded to the
   2024 municipalities it absorbed;
-- ``alias`` - a curated spelling or exonym (:data:`ALIASES`);
+- ``alias`` - a curated spelling, exonym, former commune or OCR slip
+  (:data:`ALIASES`);
+- ``heading`` - a province heading of a list ("In de provincie Limburg",
+  "Dans la province de Brabant"), not a place; dropped by the build;
 - ``ambiguous`` or ``unmatched`` - left without a code, never guessed.
 
 Reference names come from the Statbel administrative units published on
@@ -57,6 +60,30 @@ SUBMUNICIPALITIES_URL = _export(
 # Curated aliases: source spelling -> a name the lookup already resolves. Each
 # entry was checked against the act that uses it.
 ALIASES = {
+    # OCR slips and pre-1977 spellings in the scanned acts, each checked against
+    # the arrondissement or municipality heading it is listed under.
+    "Aiken": "Alken",
+    "Alben": "Alken",
+    "Amsel": "Amel",
+    "Avenne": "Saint-Hubert",  # Awenne
+    "Beaussain": "La Roche-en-Ardenne",  # Beausaint
+    "Bernal": "Durbuy",  # Bomal
+    "Bielvehe": "Bever",  # Biévène
+    "Braine-l'Alleod": "Braine-l'Alleud",
+    "Diksmude": "Diksmuide",
+    "Grez-Dolceau": "Grez-Doiceau",
+    "Hacy": "Arlon",  # Hachy
+    "Hascht": "Haacht",
+    "Herck-le-Ville": "Herk-de-Stad",
+    "Herk-la-Ville": "Herk-de-Stad",
+    "Hoeilaar": "Hoeilaart",
+    "Horne": "Herne",
+    "Masseik": "Maaseik",
+    "Rijkeversel": "Rijkevorsel",
+    "Spermalie": "Middelkerke",  # former commune, merged in 1977
+    "Stabrock": "Stabroek",
+    "Willebrock": "Willebroek",
+    "Zarren-Werken": "Kortemark",  # former commune, merged in 1977
     # Spelling variants, older spellings and OCR slips in the acts.
     "Alveringen": "Alveringem",
     "Bütgenbach - Butgenbach": "Bütgenbach",
@@ -125,6 +152,12 @@ AREAS = {
 }
 
 _PARENS_RE = re.compile(r"\s*\([^)]*\)")
+# A province heading kept in a list, in French or Dutch, including the
+# pre-1995 province of Brabant: it groups the names after it, it is not one.
+HEADING_RE = re.compile(
+    r"^(?:(?:in|dans)\s+)?(?:(?:de|la|le)\s+)?provinc(?:ie|e|é)\b|^brabant$",
+    re.IGNORECASE,
+)
 # "Lierre en province d'Anvers": the province only disambiguates.
 _PROVINCE_SUFFIX_RE = re.compile(r"\s+en\s+province\s+d.*$", re.IGNORECASE)
 
@@ -257,6 +290,8 @@ class Resolver:
             whole area; an unresolved name gives ``((), "unmatched")`` or
             ``((), "ambiguous")``.
         """
+        if HEADING_RE.match(place.strip()):
+            return (), "heading"
         k = key(place)
         if k in _AREA_KEYS:
             code, level = _AREA_KEYS[k]

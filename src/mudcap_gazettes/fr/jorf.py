@@ -53,7 +53,7 @@ Record = dict[str, Any]
 Item = tuple[str, str, str]
 
 CACHE_DIR = CACHE_ROOT / "fr"
-ARCHIVE_PATH = CACHE_DIR / "Freemium_jorf_global.tar.gz"
+ARCHIVE_GLOB = "Freemium_jorf_global_*.tar.gz"
 ACTS_DIR = CACHE_DIR / "acts"
 
 # Incremental updates from the DILA daily archives (same host as the bulk dump,
@@ -63,10 +63,10 @@ DILA_INDEX = "https://echanges.dila.gouv.fr/OPENDATA/JORF/"
 DAILY_RE = re.compile(r"JORF_\d{8}-\d{6}\.tar\.gz")
 DAILIES_DIR = CACHE_DIR / "dailies"
 MANIFEST_PATH = CACHE_DIR / "processed_dailies.json"
-# The bulk Freemium dump covers up to this date; the first update starts here.
-# DILA loads a text into a daily some weeks after its JO publication, so the
-# catch-up window has to run past "today" worth of dailies to be complete.
-DUMP_DATE = "20250713"
+# DILA regenerates the bulk Freemium dump a few times a year and keeps only a
+# rolling window of dailies on its index, so an update always starts from the
+# latest dump and folds in the dailies published since its date.
+DUMP_RE = re.compile(r"Freemium_jorf_global_(\d{8})-\d{6}\.tar\.gz")
 
 # The act must recognise (modern wording) or constate (pre-2000 wording) a state
 # of natural catastrophe. Matched against TITREFULL, accents folded away first.
@@ -403,6 +403,59 @@ def build(archive: Path) -> int:
     return write_acts(assemble(archive, verbose=True))
 
 
+def latest_dump(download: bool = True) -> Path:
+    """Return the latest bulk dump, downloading it when it is not cached.
+
+    Parameters
+    ----------
+    download
+        Download the latest dump listed on the DILA index; otherwise return the
+        newest dump already in the cache.
+
+    Returns
+    -------
+    pathlib.Path
+        The cached ``Freemium_jorf_global_*.tar.gz``.
+
+    Raises
+    ------
+    RuntimeError
+        When no dump is listed (or cached, without ``download``).
+    """
+    if download:
+        index = http.get(DILA_INDEX, timeout=120).text
+        listed = sorted(m.group(0) for m in DUMP_RE.finditer(index))
+        if not listed:
+            raise RuntimeError(f"no bulk dump listed on {DILA_INDEX}")
+        name = listed[-1]
+        return http.download(DILA_INDEX + name, CACHE_DIR / name, timeout=3600)
+    cached = sorted(CACHE_DIR.glob(ARCHIVE_GLOB))
+    if not cached:
+        raise RuntimeError(
+            f"no bulk dump in {CACHE_DIR}; run `mudcap-gazettes fr dump`"
+        )
+    return cached[-1]
+
+
+def dump_date(archive: Path) -> str:
+    """Return the ``YYYYMMDD`` date of a bulk dump, from its file name.
+
+    Parameters
+    ----------
+    archive
+        A ``Freemium_jorf_global_YYYYMMDD-HHMMSS.tar.gz`` path.
+
+    Returns
+    -------
+    str
+        The dump date.
+    """
+    match = DUMP_RE.fullmatch(archive.name)
+    if match is None:
+        raise ValueError(f"not a bulk dump name: {archive.name}")
+    return match.group(1)
+
+
 def list_dailies() -> list[str]:
     """Return every daily archive filename on the DILA index, oldest first."""
     response = http.get(DILA_INDEX, timeout=120)
@@ -425,12 +478,10 @@ def download_daily(name: str) -> Path:
     """Download one daily archive to the cache and return its path."""
     DAILIES_DIR.mkdir(parents=True, exist_ok=True)
     path = DAILIES_DIR / name
-    response = http.get(DILA_INDEX + name, timeout=300)
-    path.write_bytes(response.content)
-    return path
+    return http.download(DILA_INDEX + name, path, timeout=300)
 
 
-def update(since: str = DUMP_DATE, keep: bool = False) -> None:
+def update(since: str | None = None, keep: bool = False) -> None:
     """Fold every not-yet-processed DILA daily since ``since`` into the cache.
 
     Each new daily is downloaded, scanned for CatNat acts, and its matches merged
@@ -441,11 +492,13 @@ def update(since: str = DUMP_DATE, keep: bool = False) -> None:
     Parameters
     ----------
     since
-        Earliest daily to consider, as ``YYYYMMDD``; defaults to the dump date.
+        Earliest daily to consider, as ``YYYYMMDD``; defaults to the date of
+        the latest cached bulk dump.
     keep
         Keep the downloaded daily archives instead of deleting them once folded
         in (they are only intermediate, so they are removed by default).
     """
+    since = since or dump_date(latest_dump(download=False))
     processed = load_manifest()
     cutoff = f"JORF_{since}"
     todo = [name for name in list_dailies() if name >= cutoff and name not in processed]
@@ -520,11 +573,10 @@ def run(archive: Path | None = None, dry: bool = False) -> None:
     SystemExit
         When the archive does not exist.
     """
-    archive = archive or ARCHIVE_PATH
+    archive = archive or latest_dump(download=False)
     if not archive.exists():
         raise SystemExit(
-            f"archive not found: {archive}\n"
-            f"download it once from {DILA_INDEX} (Freemium_jorf_global_*.tar.gz)"
+            f"archive not found: {archive}\nrun `mudcap-gazettes fr dump` first"
         )
     if dry:
         dry_run(archive)

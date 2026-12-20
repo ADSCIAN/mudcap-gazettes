@@ -64,6 +64,8 @@ def place_rows(
         status = "recognised" if act.act_category in RECOGNISING else "mentioned"
         resolved = resolver.resolve_all(places)
         for place, (codes, method) in zip(places, resolved, strict=True):
+            if method == "heading":
+                continue
             base = {
                 "numac": str(act.numac),
                 "status": status,

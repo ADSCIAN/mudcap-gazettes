@@ -26,7 +26,11 @@ def test_bounds_reads_day_ranges_sharing_month_and_year() -> None:
 
 
 def test_bounds_widens_month_periods() -> None:
-    assert bounds("de janvier à septembre 2002") == ("2002-01-01", "2002-09-30", "period")
+    assert bounds("de janvier à septembre 2002") == (
+        "2002-01-01",
+        "2002-09-30",
+        "period",
+    )
 
 
 def test_bounds_without_date() -> None:

@@ -95,8 +95,14 @@ def download(
     if path.exists() and not refresh:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    response = get(url, timeout=timeout)
-    path.write_bytes(response.content)
+    partial = path.with_name(path.name + ".part")
+    # Streamed to disk: the Journal officiel dump alone is over 1.5 GB.
+    with SESSION.get(url, timeout=timeout, stream=True) as response:
+        response.raise_for_status()
+        with partial.open("wb") as handle:
+            for chunk in response.iter_content(chunk_size=1 << 20):
+                handle.write(chunk)
+    partial.replace(path)
     return path
 
 

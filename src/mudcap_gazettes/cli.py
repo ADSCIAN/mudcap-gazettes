@@ -3,6 +3,7 @@
 French pipeline::
 
     mudcap-gazettes fr gaspar [--refresh]          # GASPAR register -> cache
+    mudcap-gazettes fr dump                        # latest JORF bulk dump
     mudcap-gazettes fr jorf [--archive PATH] [--dry-run]
     mudcap-gazettes fr update [--since YYYYMMDD] [--keep]
     mudcap-gazettes fr build                       # -> data/fr/*.csv
@@ -42,6 +43,7 @@ def _parser() -> argparse.ArgumentParser:
     fr_steps = fr.add_subparsers(dest="step", required=True)
     gaspar = fr_steps.add_parser("gaspar", help="download and cache GASPAR")
     gaspar.add_argument("--refresh", action="store_true")
+    fr_steps.add_parser("dump", help="download the latest JORF bulk dump")
     jorf = fr_steps.add_parser("jorf", help="extract decrees from the JORF dump")
     jorf.add_argument("--archive", type=Path, default=None)
     jorf.add_argument("--dry-run", action="store_true")
@@ -99,10 +101,12 @@ def _run_fr(args: argparse.Namespace) -> None:
 
     if args.step == "gaspar":
         gaspar.run(refresh=args.refresh)
+    elif args.step == "dump":
+        print(jorf.latest_dump(download=True))
     elif args.step == "jorf":
         jorf.run(archive=args.archive, dry=args.dry_run)
     elif args.step == "update":
-        jorf.update(since=args.since or jorf.DUMP_DATE, keep=args.keep)
+        jorf.update(since=args.since, keep=args.keep)
     elif args.step == "build":
         build.run()
 

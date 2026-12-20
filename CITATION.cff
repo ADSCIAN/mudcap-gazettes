@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or its tables, please cite it as below."
+title: "mudcap-gazettes: natural-disaster recognition acts from the French and Belgian official gazettes"
+type: software
+authors:
+  - name: ADSCIAN
+version: 1.0.0
+date-released: 2026-12-20
+license: MIT
+repository-code: "https://github.com/ADSCIAN/mudcap-gazettes"
+keywords:
+  - natural disasters
+  - floods
+  - catastrophe naturelle
+  - calamité
+  - official gazette
+  - LAU
+  - NUTS

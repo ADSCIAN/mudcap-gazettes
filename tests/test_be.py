@@ -14,10 +14,13 @@ def test_title_classifiers() -> None:
     assert titles.extract_hazards(title) == ("pluies abondantes;inondations", "Flood")
     assert titles.extract_act_category(title) == "recognition"
     assert titles.extract_calamity_type(title) == "calamité naturelle publique"
-    assert titles.extract_act_category(
-        "Arrêté royal établissant la traduction officielle en langue allemande de "
-        "l'arrêté royal considérant comme une calamité publique ..."
-    ) == "translation"
+    assert (
+        titles.extract_act_category(
+            "Arrêté royal établissant la traduction officielle en langue allemande de "
+            "l'arrêté royal considérant comme une calamité publique ..."
+        )
+        == "translation"
+    )
 
 
 def test_split_title_and_iso_date() -> None:
@@ -62,7 +65,9 @@ def test_whole_territory_and_amendment_scopes() -> None:
         "territoire flamand."
     )
     assert scope.extract_locations(whole)[0]["location_scope"] == "whole-territory"
-    amendment = "Article 1er. Dans l'article 2 de l'arrêté du 3 mai 2016, les mots « X »"
+    amendment = (
+        "Article 1er. Dans l'article 2 de l'arrêté du 3 mai 2016, les mots « X »"
+    )
     assert scope.extract_locations(amendment)[0]["location_scope"] == "amendment"
 
 
@@ -98,3 +103,14 @@ def test_resolve_aliases_areas_and_context() -> None:
 def test_key_drops_qualifiers() -> None:
     assert resolve.key("Tubize (Clabecq)") == resolve.key("Tubize")
     assert resolve.key("Lierre en province d'Anvers") == resolve.key("Lierre")
+
+
+def test_province_headings_are_not_places() -> None:
+    r = _resolver()
+    for heading in (
+        "In de provincie Limburg",
+        "Dans la province de Brabant",
+        "Brabant",
+    ):
+        assert r.resolve(heading) == ((), "heading"), heading
+    assert r.resolve("Brabant wallon") == (("BE31",), "province")

@@ -23,9 +23,11 @@ def fold(text: str) -> str:
     Returns
     -------
     str
-        The folded text, e.g. ``"Éperlecques"`` -> ``"eperlecques"``.
+        The folded text, e.g. ``"Éperlecques"`` -> ``"eperlecques"``. The
+        ligatures œ and æ, which have no decomposition, become ``oe`` and ``ae``.
     """
-    decomposed = unicodedata.normalize("NFKD", text.lower())
+    text = text.lower().replace("œ", "oe").replace("æ", "ae")
+    decomposed = unicodedata.normalize("NFKD", text)
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
