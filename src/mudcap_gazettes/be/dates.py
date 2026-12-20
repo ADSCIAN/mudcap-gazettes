@@ -25,7 +25,7 @@ Record = dict[str, str]
 EVENT_STOP_RE = re.compile(
     r"\b(?:délimit\w*|déterminant|en vue de|arrêté|loi|décret|ordonnance|"
     r"règlement|article)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -34,7 +34,7 @@ def event_window(text: str) -> str:
     match = HAZARD_RE.search(text)
     if not match:
         return ""
-    tail = GLUED_ORDINAL_RE.sub(r"\1\2 ", text[match.end():])
+    tail = GLUED_ORDINAL_RE.sub(r"\1\2 ", text[match.end() :])
     stop = EVENT_STOP_RE.search(tail)
     return tail[: stop.start()] if stop else tail
 

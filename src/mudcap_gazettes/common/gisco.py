@@ -124,8 +124,10 @@ def read_correspondence(path: Path, country: str) -> pd.DataFrame:
             raise RuntimeError(f"{path.name} sheet {country}: missing {missing}")
         index = {name: header.index(name) for name in COLUMN_MAP if name in header}
         records: list[dict[str, Any]] = [
-            {out: row[index[src]] if src in index else None
-             for src, out in COLUMN_MAP.items()}
+            {
+                out: row[index[src]] if src in index else None
+                for src, out in COLUMN_MAP.items()
+            }
             for row in rows
             # Trailing blank rows carry no LAU code.
             if row[index["LAU CODE"]]
@@ -154,7 +156,9 @@ def read_nuts_names(path: Path) -> dict[str, str]:
     return dict(zip(frame["NUTS_ID"], names, strict=True))
 
 
-def normalise(raw: pd.DataFrame, nuts_names: dict[str, str], country: str) -> pd.DataFrame:
+def normalise(
+    raw: pd.DataFrame, nuts_names: dict[str, str], country: str
+) -> pd.DataFrame:
     """Type the correspondence table and expand the NUTS hierarchy.
 
     NUTS codes are positional, so NUTS 2 and NUTS 1 are the first four and
@@ -175,8 +179,15 @@ def normalise(raw: pd.DataFrame, nuts_names: dict[str, str], country: str) -> pd
         One row per LAU with the columns of :data:`COLUMNS`.
     """
     frame = raw.copy()
-    for column in ("nuts3", "lau_code", "lau_id", "lau_name", "lau_name_latin",
-                   "city_id", "fua_id"):
+    for column in (
+        "nuts3",
+        "lau_code",
+        "lau_id",
+        "lau_name",
+        "lau_name_latin",
+        "city_id",
+        "fua_id",
+    ):
         frame[column] = frame[column].fillna("").astype(str).str.strip()
     frame["country"] = country
     frame["nuts2"] = frame["nuts3"].str.slice(0, 4)

@@ -23,7 +23,9 @@ from .departements import departement_code, departement_name
 
 # The "Base nationale GASPAR" resource on data.gouv.fr. The stable resource id
 # always points at the latest national export.
-GASPAR_URL = "https://www.data.gouv.fr/api/1/datasets/r/d6fb9e18-b66b-499c-8284-46a3595579cc"
+GASPAR_URL = (
+    "https://www.data.gouv.fr/api/1/datasets/r/d6fb9e18-b66b-499c-8284-46a3595579cc"
+)
 
 CACHE_DIR = CACHE_ROOT / "fr"
 ZIP_PATH = CACHE_DIR / "gaspar.zip"

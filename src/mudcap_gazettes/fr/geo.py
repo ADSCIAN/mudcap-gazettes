@@ -26,7 +26,6 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -159,7 +158,7 @@ class Index:
 
 
 def _blank() -> Row:
-    """An empty GISCO block, for a record that could not be resolved."""
+    """Return an empty GISCO block, for a record that could not be resolved."""
     return dict.fromkeys(GISCO_FIELDS, "")
 
 

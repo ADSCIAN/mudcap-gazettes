@@ -89,8 +89,21 @@ def build_query_url(
 
 
 def fetch_page(page: int, doc_type: str = PARAMS["dt"]) -> list[Record]:
-    """Fetch a single results page and parse its list items. Returns [] if the
-    page has no results (used as the loop-termination signal by the caller)."""
+    """Fetch one page of search results and parse its list items.
+
+    Parameters
+    ----------
+    page
+        The 1-based results page.
+    doc_type
+        The exact document type to query (see :data:`DOC_TYPES`).
+
+    Returns
+    -------
+    list of dict
+        One record per act; empty past the last page, which ends the caller's
+        loop.
+    """
     url = build_query_url(page=page, params={**PARAMS, "dt": doc_type})
     # The server serves Latin-1 HTML without declaring it.
     resp = http.get(url, timeout=60, encoding="iso-8859-1")
@@ -118,18 +131,20 @@ def fetch_page(page: int, doc_type: str = PARAMS["dt"]) -> list[Record]:
 
         hazard_terms, hazard_type = extract_hazards(title)
 
-        records.append({
-            "author": author,
-            "title": title,
-            "link": link,
-            "numac": numac,
-            "promulgation_date": to_iso_date(promulgation_date),
-            "publication_date": to_iso_date(publication_date),
-            "act_category": extract_act_category(title),
-            "calamity_type": extract_calamity_type(title),
-            "hazard_terms": hazard_terms,
-            "hazard_type": hazard_type,
-        })
+        records.append(
+            {
+                "author": author,
+                "title": title,
+                "link": link,
+                "numac": numac,
+                "promulgation_date": to_iso_date(promulgation_date),
+                "publication_date": to_iso_date(publication_date),
+                "act_category": extract_act_category(title),
+                "calamity_type": extract_calamity_type(title),
+                "hazard_terms": hazard_terms,
+                "hazard_type": hazard_type,
+            }
+        )
     return records
 
 
@@ -150,6 +165,8 @@ def scrape_all(doc_types: tuple[str, ...] = DOC_TYPES) -> list[Record]:
             for record in records:
                 all_records.setdefault(record["numac"], record)
             page += 1
-        print(f"  dt={doc_type!r}: {len(all_records) - before} new act(s)",
-              file=sys.stderr)
+        print(
+            f"  dt={doc_type!r}: {len(all_records) - before} new act(s)",
+            file=sys.stderr,
+        )
     return list(all_records.values())

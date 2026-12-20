@@ -71,7 +71,9 @@ def get(
     raise RuntimeError(f"giving up on {url}") from last_error
 
 
-def download(url: str, path: Path, *, refresh: bool = False, timeout: int = 600) -> Path:
+def download(
+    url: str, path: Path, *, refresh: bool = False, timeout: int = 600
+) -> Path:
     """Download a file once and reuse the cached copy afterwards.
 
     Parameters

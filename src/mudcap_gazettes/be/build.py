@@ -38,7 +38,9 @@ FIELDS = [
 ]
 
 
-def place_rows(acts: pd.DataFrame, resolver: Resolver, lau: pd.DataFrame) -> pd.DataFrame:
+def place_rows(
+    acts: pd.DataFrame, resolver: Resolver, lau: pd.DataFrame
+) -> pd.DataFrame:
     """Explode the acts' place names into act x municipality rows.
 
     Parameters
@@ -62,21 +64,37 @@ def place_rows(acts: pd.DataFrame, resolver: Resolver, lau: pd.DataFrame) -> pd.
         status = "recognised" if act.act_category in RECOGNISING else "mentioned"
         resolved = resolver.resolve_all(places)
         for place, (codes, method) in zip(places, resolved, strict=True):
-            base = {"numac": str(act.numac), "status": status, "place": place,
-                    "match_method": method}
+            base = {
+                "numac": str(act.numac),
+                "status": status,
+                "place": place,
+                "match_method": method,
+            }
             if not codes:
                 rows.append(base)
             elif method in {"region", "province", "country"}:
                 code = codes[0]
-                rows.append({**base, "nuts1": code[:3] if len(code) >= 3 else "",
-                             "nuts2": code if len(code) == 4 else ""})
+                rows.append(
+                    {
+                        **base,
+                        "nuts1": code[:3] if len(code) >= 3 else "",
+                        "nuts2": code if len(code) == 4 else "",
+                    }
+                )
             else:
                 for code in codes:
-                    unit = by_code.loc[code]
-                    rows.append({**base, "lau_id": unit["lau_id"],
-                                 "lau_name": unit["lau_name_latin"] or unit["lau_name"],
-                                 "nuts3": unit["nuts3"], "nuts3_name": unit["nuts3_name"],
-                                 "nuts2": unit["nuts2"], "nuts1": unit["nuts1"]})
+                    unit = {k: str(v) for k, v in by_code.loc[code].items()}
+                    rows.append(
+                        {
+                            **base,
+                            "lau_id": unit["lau_id"],
+                            "lau_name": unit["lau_name_latin"] or unit["lau_name"],
+                            "nuts3": unit["nuts3"],
+                            "nuts3_name": unit["nuts3_name"],
+                            "nuts2": unit["nuts2"],
+                            "nuts1": unit["nuts1"],
+                        }
+                    )
     return pd.DataFrame(rows, columns=FIELDS).fillna("")
 
 
@@ -94,14 +112,20 @@ def run() -> pd.DataFrame:
     table.to_csv(path, index=False, encoding="utf-8")
 
     out = sys.stderr
-    print(f"{len(table):,} act x place rows from {table['numac'].nunique()} acts "
-          f"-> {path}", file=out)
+    print(
+        f"{len(table):,} act x place rows from {table['numac'].nunique()} acts "
+        f"-> {path}",
+        file=out,
+    )
     for method, count in Counter(table["match_method"]).most_common():
         print(f"  {method:>24}: {count:6,}", file=out)
     missed = table[table["match_method"].isin(["unmatched", "ambiguous"])]
     if len(missed):
-        print("Unresolved names (hamlets, quarters, or non-place fragments the "
-              "scope reader kept):", file=out)
+        print(
+            "Unresolved names (hamlets, quarters, or non-place fragments the "
+            "scope reader kept):",
+            file=out,
+        )
         for place, count in Counter(missed["place"]).most_common(15):
             print(f"  x{count}  {place[:70]}", file=out)
     return table

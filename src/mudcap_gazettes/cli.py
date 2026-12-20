@@ -31,8 +31,11 @@ def _parser() -> argparse.ArgumentParser:
     argparse.ArgumentParser
         The parser with one sub-command per pipeline step.
     """
-    parser = argparse.ArgumentParser(prog="mudcap-gazettes", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mudcap-gazettes",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     countries = parser.add_subparsers(dest="group", required=True)
 
     fr = countries.add_parser("fr", help="French CatNat decrees")

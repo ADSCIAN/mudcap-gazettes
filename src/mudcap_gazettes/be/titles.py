@@ -153,11 +153,11 @@ def extract_hazards(title: str) -> tuple[str, str]:
 # qualifier. Ordered longest phrase first; the leftmost match in the title wins.
 CALAMITY_TYPES = (
     (
-        re.compile(r"calamités?\s+naturelles?\s+publiques?", re.I),
+        re.compile(r"calamités?\s+naturelles?\s+publiques?", re.IGNORECASE),
         "calamité naturelle publique",
     ),
-    (re.compile(r"calamités?\s+agricoles?", re.I), "calamité agricole"),
-    (re.compile(r"calamités?\s+publiques?", re.I), "calamité publique"),
+    (re.compile(r"calamités?\s+agricoles?", re.IGNORECASE), "calamité agricole"),
+    (re.compile(r"calamités?\s+publiques?", re.IGNORECASE), "calamité publique"),
     # Unqualified, but only where the act is actually placing an event under
     # it. A title that merely mentions "en matière de calamité naturelle, de
     # sécurité routière, de travaux publics" is naming a budget heading.
@@ -165,7 +165,7 @@ CALAMITY_TYPES = (
         re.compile(
             r"(?:comme|en tant que)\s+calamités?\b"
             r"(?!\s+(?:naturelle|publique|agricole))",
-            re.I,
+            re.IGNORECASE,
         ),
         "calamité",
     ),
@@ -214,7 +214,7 @@ ACT_CATEGORIES = {
 # Longest first, so "visant à reconnaître" is not shadowed by a shorter verb.
 ACT_CATEGORY_RE = re.compile(
     "|".join(re.escape(verb) for verb in sorted(ACT_CATEGORIES, key=len, reverse=True)),
-    re.I,
+    re.IGNORECASE,
 )
 
 # A decree issuing the official German translation of another decree quotes the
@@ -222,7 +222,7 @@ ACT_CATEGORY_RE = re.compile(
 # "considérant" and files a translation as a fresh recognition. Nine acts in the
 # federal era do this, seven of them reading as recognitions, each one a
 # duplicate of an event already counted. Checked before the verb search.
-TRANSLATION_RE = re.compile(r"traduction officielle", re.I)
+TRANSLATION_RE = re.compile(r"traduction officielle", re.IGNORECASE)
 
 
 def extract_act_category(title: str) -> str:
@@ -243,4 +243,4 @@ def split_title(title: str) -> tuple[str, str]:
     match = TITLE_DATE_RE.match(title)
     if not match:
         return "", title.lstrip(" .-–—")
-    return match.group(1), title[match.end():].lstrip(" .-–—")
+    return match.group(1), title[match.end() :].lstrip(" .-–—")

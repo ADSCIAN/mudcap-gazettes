@@ -30,7 +30,7 @@ ORDINAL_FIX_RE = re.compile(r"(\d)\s*\n\s*(er|re|ère|ere)\b")
 
 
 def normalise(text: str) -> str:
-    """Tidy an act for clause matching, keeping its line structure intact.
+    r"""Tidy an act for clause matching, keeping its line structure intact.
 
     Line breaks are load-bearing here: several acts separate the communes of a
     list by nothing else ("Province de Brabant wallon :\\nBraine-le-Château\\n
@@ -75,17 +75,18 @@ SCOPE_FRAMES = (
             # "L'étendue temporelle et géographique de cette calamité ..."
             r"(?:étendue|zone)\s+(?:\w+\s+et\s+)?géographique\b[^:.]{0,200}?"
             r"\b(?:couvre|limitée?s?|étendues?|comprend|s['’]étend)\b",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
-    ("territory", re.compile(r"\bsur\s+le\s+territoire\b", re.I)),
+    ("territory", re.compile(r"\bsur\s+le\s+territoire\b", re.IGNORECASE)),
     # Last resort: the article that recognises the event names the places it
     # struck without a separate delimitation article. It describes the event
     # rather than the recognised scope, so it only counts when nothing else does.
     (
         "touched",
         re.compile(
-            r"\bayant\s+touché\b(?:\s+(?:partiellement|totalement|ou|et))*", re.I
+            r"\bayant\s+touché\b(?:\s+(?:partiellement|totalement|ou|et))*",
+            re.IGNORECASE,
         ),
     ),
     # Smaller acts name the single place inline, with no noun to anchor on:
@@ -96,14 +97,14 @@ SCOPE_FRAMES = (
         re.compile(
             r"\b(?:ont\s+eu\s+lieu|se\s+sont\s+produites?|survenues?)\b"
             r"[^.]{0,80}?\sà\s",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
 )
 
 # Some acts hold their commune list in an annex instead of in the article.
 ANNEX_REF_RE = re.compile(
-    r"liste des communes[^.]{0,120}?(?:en|à l['’])\s*annexe", re.I
+    r"liste des communes[^.]{0,120}?(?:en|à l['’])\s*annexe", re.IGNORECASE
 )
 
 # Acts that only edit another act's commune list ("les mots « X » sont
@@ -115,10 +116,12 @@ AMENDMENT_RE = re.compile(
     r"sont apportées les modifications suivantes|"
     r"il est inséré un article|"
     r"les mots\s+«",
-    re.I,
+    re.IGNORECASE,
 )
 # An annex bullets its list as often as it numbers it.
-ANNEX_LIST_RE = re.compile(r"^Annexe\b.{0,400}?(?:\d{1,3}\.|[-–—])\s*[A-ZÉÈÀÂÜ]", re.S)
+ANNEX_LIST_RE = re.compile(
+    r"^Annexe\b.{0,400}?(?:\d{1,3}\.|[-–—])\s*[A-ZÉÈÀÂÜ]", re.DOTALL
+)
 
 # Strong signals that an act delimits a territory at all. Used to tell "this act
 # has no geography" apart from "this act has geography we failed to read", which
@@ -126,7 +129,7 @@ ANNEX_LIST_RE = re.compile(r"^Annexe\b.{0,400}?(?:\d{1,3}\.|[-–—])\s*[A-ZÉ�
 GEO_HINT_RE = re.compile(
     r"(?:étendue|zone)\s+géographique|liste des communes|"
     r"territoire\s+(?:de\s+la|des)\s+(?:commune|ville)",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -149,7 +152,7 @@ def find_scopes(text: str) -> tuple[list[str], str]:
         for article in articles:
             match = pattern.search(article)
             if match:
-                clauses.append(cut_sentence(article[match.end():]))
+                clauses.append(cut_sentence(article[match.end() :]))
         if clauses:
             return clauses, frame
     return [], ""
@@ -180,26 +183,29 @@ WHOLE_TERRITORY_RE = re.compile(
     r"l['’]entièreté du territoire \w+|tout(?:es)? les provinces \w+|"
     r"(?:la )?R(?:é|e)gion (?:flamande|wallonne|de Bruxelles-Capitale)|"
     r"(?:le )?territoire (?:flamand|wallon)|la forêt wallonne",
-    re.I,
+    re.IGNORECASE,
 )
 
 # Acts that delimit by pointing at a list held by another authority rather than
 # by naming communes. That is not the same as naming none: read as "no location"
 # it would look like a nationwide event.
 BY_REFERENCE_RE = re.compile(
-    r"reconnues?\s+comme\s+sinistrées?|déterminées?\s+par\s+le\s+Ministre", re.I
+    r"reconnues?\s+comme\s+sinistrées?|déterminées?\s+par\s+le\s+Ministre",
+    re.IGNORECASE,
 )
 
 # The three list shapes the gazette uses, plus the signature block that follows
 # an annex and would otherwise be swallowed as a final list item.
 ORDINAL_ITEM_RE = re.compile(r"\d{1,3}°\s*")
 NUMBERED_ITEM_RE = re.compile(r"(?:(?<=\s)|^)\d{1,3}\.\s+")
-SUB_COMMUNE_RE = re.compile(r"\s+de\s+la\s+(?:commune|ville)\s+d[eu’']\s*", re.I)
+SUB_COMMUNE_RE = re.compile(
+    r"\s+de\s+la\s+(?:commune|ville)\s+d[eu’']\s*", re.IGNORECASE
+)
 CLAUSE_TAIL_RE = re.compile(
     r"\s(?:Vu pour être annex|Le Ministre|Le Vice-Président|tels? que défini|"
     r"(?:sont|est|ont\s+été)\s+(?:considéré|reconnu|assimilé)|"
     r"(?:Namur|Bruxelles|Liège|Jambes), le\b).*\Z",
-    re.S,
+    re.DOTALL,
 )
 
 # Connectives and nouns sitting between the frame and the first name
@@ -207,14 +213,67 @@ CLAUSE_TAIL_RE = re.compile(
 # head of the clause, never from an item: "Le Roeulx" and "La Louvière" are
 # commune names in their own right.
 LEAD_WORDS = {
-    "a", "annexe", "au", "aux", "ce", "cette", "ci-apres", "ci-après", "commune",
-    "communes", "comprend", "couvre", "d", "dans", "de", "des", "dont", "du",
-    "en", "est", "et", "figure", "figurent", "impactees", "impactées", "l", "la",
-    "le", "les", "limite", "limitee", "limitees", "limité", "limitée", "limitées",
-    "liste", "nom", "noms", "par", "province", "provinces", "quartier",
-    "quartiers", "qui", "region", "regions", "région", "régions", "section",
-    "sections", "sont", "sur", "suivant", "suivante", "suivantes", "suivants",
-    "territoire", "territoires", "ville", "villes", "à",
+    "a",
+    "annexe",
+    "au",
+    "aux",
+    "ce",
+    "cette",
+    "ci-apres",
+    "ci-après",
+    "commune",
+    "communes",
+    "comprend",
+    "couvre",
+    "d",
+    "dans",
+    "de",
+    "des",
+    "dont",
+    "du",
+    "en",
+    "est",
+    "et",
+    "figure",
+    "figurent",
+    "impactees",
+    "impactées",
+    "l",
+    "la",
+    "le",
+    "les",
+    "limite",
+    "limitee",
+    "limitees",
+    "limité",
+    "limitée",
+    "limitées",
+    "liste",
+    "nom",
+    "noms",
+    "par",
+    "province",
+    "provinces",
+    "quartier",
+    "quartiers",
+    "qui",
+    "region",
+    "regions",
+    "région",
+    "régions",
+    "section",
+    "sections",
+    "sont",
+    "sur",
+    "suivant",
+    "suivante",
+    "suivantes",
+    "suivants",
+    "territoire",
+    "territoires",
+    "ville",
+    "villes",
+    "à",
 }
 
 # Articles that are also the first word of a commune name: "La Louvière",
@@ -236,7 +295,7 @@ def strip_lead(line: str) -> str:
             return line.strip()
         # "de la commune de X" is a frame, "de La Louvière" is a name: an
         # article followed by a capital belongs to the name that follows it.
-        rest = line[match.end():]
+        rest = line[match.end() :]
         if bare in LEAD_ARTICLES and re.match(r"\s*[A-ZÉÈÀÂÎÔÛÜÇ]", rest):
             return line.strip()
         line = rest
@@ -245,7 +304,7 @@ def strip_lead(line: str) -> str:
 # Elided articles in front of a single item ("Forest et d'Uccle"). Deliberately
 # narrow: it must not touch "La Louvière" or "Le Roeulx".
 ITEM_LEAD_RE = re.compile(
-    r"^\s*[-–—]?\s*(?:et\s+)?(?:d['’]|de\s+la\s+|de\s+|du\s+|des\s+)", re.I
+    r"^\s*[-–—]?\s*(?:et\s+)?(?:d['’]|de\s+la\s+|de\s+|du\s+|des\s+)", re.IGNORECASE
 )
 
 
@@ -260,7 +319,7 @@ def clean_item(item: str) -> str:
 # Tested on the raw item, before any trimming: "Province de Hainaut" survives
 # trimming as "Hainaut", which is indistinguishable from a name.
 HEADER_RE = re.compile(
-    r"^[\s\-–—]*(?:provinces?|arrondissements?|r(?:é|e)gions?)\b", re.I
+    r"^[\s\-–—]*(?:provinces?|arrondissements?|r(?:é|e)gions?)\b", re.IGNORECASE
 )
 
 
@@ -324,9 +383,11 @@ def split_outside_parens(chunk: str) -> list[str]:
                 continue
             # 'et' is matched lowercase only, so it cannot cut
             # "Court-Saint-Etienne" in two.
-            if chunk.startswith("et", index) and not (
-                index and chunk[index - 1].isalpha()
-            ) and not chunk[index + 2: index + 3].isalpha():
+            if (
+                chunk.startswith("et", index)
+                and not (index and chunk[index - 1].isalpha())
+                and not chunk[index + 2 : index + 3].isalpha()
+            ):
                 parts.append("".join(current))
                 current = []
                 index += 2
@@ -342,7 +403,7 @@ def split_outside_parens(chunk: str) -> list[str]:
 # (Amblève)" are not that: they are the commune's own disambiguating suffix, and
 # they have to stay whole.
 SECTIONS_OF_RE = re.compile(
-    r"\s*([^()]+?)\s*\(\s*sections?\s+d[eu'’]\s*(.+?)\)?\s*$", re.I
+    r"\s*([^()]+?)\s*\(\s*sections?\s+d[eu'’]\s*(.+?)\)?\s*$", re.IGNORECASE
 )
 
 
@@ -351,7 +412,7 @@ def split_parenthetical(item: str) -> list[str]:
     match = SECTIONS_OF_RE.match(item)
     if not match:
         return [item]
-    return [match.group(1)] + split_outside_parens(match.group(2))
+    return [match.group(1), *split_outside_parens(match.group(2))]
 
 
 def split_group(group: str) -> list[str]:
@@ -391,14 +452,38 @@ def split_group(group: str) -> list[str]:
 # "Büllingen (Bullange)", so punctuation and parentheses have to survive.
 NAME_RE = re.compile(r"^[A-ZÉÈÊÀÂÎÔÛÜÇ][^\d]{1,59}$")
 NAME_STOPWORDS = (
-    "arrêté", "arrete", "décret", "decret", "ministre", "article", "calamité",
-    "calamite", "dommage", "gouvernement", "présent", "present", "conformément",
-    "annexé", "annexe", "loi du", "règlement", "reglement",
+    "arrêté",
+    "arrete",
+    "décret",
+    "decret",
+    "ministre",
+    "article",
+    "calamité",
+    "calamite",
+    "dommage",
+    "gouvernement",
+    "présent",
+    "present",
+    "conformément",
+    "annexé",
+    "annexe",
+    "loi du",
+    "règlement",
+    "reglement",
     # Legislative furniture that reads like a proper noun once trimmed
     # ("Code de droit économique", "Sous le titre « Province de Limbourg").
-    "code de", "titre", "alinéa", "alinea", "paragraphe", "phrase", "membre de",
+    "code de",
+    "titre",
+    "alinéa",
+    "alinea",
+    "paragraphe",
+    "phrase",
+    "membre de",
     # A finite verb means the split landed inside a sentence, not on a name.
-    " est ", " sont ", " a été", " ont ",
+    " est ",
+    " sont ",
+    " a été",
+    " ont ",
 )
 
 
@@ -482,8 +567,13 @@ def extract_locations(text: str) -> tuple[dict[str, str], list[str]]:
         for candidate in split_names(clause):
             (names if is_place_name(candidate) else rejects).append(candidate)
 
+    # Deduplicate case-insensitively, keeping the first spelling and the order.
     seen: set[str] = set()
-    unique = [n for n in names if not (n.lower() in seen or seen.add(n.lower()))]
+    unique: list[str] = []
+    for name in names:
+        if name.lower() not in seen:
+            seen.add(name.lower())
+            unique.append(name)
     if unique:
         return {
             **columns,
@@ -562,7 +652,9 @@ def llm_locations(text: str) -> dict[str, str] | None:
         for article in split_articles(clean)
         if ENACTING_RE.match(article)
         and re.search(
-            r"\bcommunes?\b|\bvilles?\b|\bprovinces?\b|\bterritoire\b", article, re.I
+            r"\bcommunes?\b|\bvilles?\b|\bprovinces?\b|\bterritoire\b",
+            article,
+            re.IGNORECASE,
         )
     )[:12000]
     if not excerpt:
@@ -612,7 +704,7 @@ def llm_locations(text: str) -> dict[str, str] | None:
 # Most acts open their list with the number of communes it holds ("couvre les
 # 18 communes suivantes", "limitée aux 251 villes et communes suivantes").
 DECLARED_COUNT_RE = re.compile(
-    r"\b(?:les|aux)\s+(\d{1,3})\s+(?:villes?\b[^.]{0,20}?)?communes?\b", re.I
+    r"\b(?:les|aux)\s+(\d{1,3})\s+(?:villes?\b[^.]{0,20}?)?communes?\b", re.IGNORECASE
 )
 
 

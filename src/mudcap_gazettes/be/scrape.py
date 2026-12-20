@@ -116,27 +116,43 @@ def report(
             if value:
                 print(f"{count:4d} {value}", file=out)
     if approximate:
-        print(f"{len(approximate)} record(s) with widened, not stated, event dates:",
-              file=out)
+        print(
+            f"{len(approximate)} record(s) with widened, not stated, event dates:",
+            file=out,
+        )
         for record in approximate:
-            print(f"  {record['numac']}  {record['event_start_date']}"
-                  f"..{record['event_end_date']}  {record['title'][:60]}", file=out)
+            print(
+                f"  {record['numac']}  {record['event_start_date']}"
+                f"..{record['event_end_date']}  {record['title'][:60]}",
+                file=out,
+            )
     _list(f"{len(undated)} record(s) with a hazard but no date:", undated)
-    for source, count in Counter(r.get("text_source", "") for r in records).most_common():
+    for source, count in Counter(
+        r.get("text_source", "") for r in records
+    ).most_common():
         if source:
             print(f"{count:4d} {source}", file=out)
     for scope, count in locations.scopes.most_common():
         print(f"{count:4d} location {scope}", file=out)
-    _list(f"{len(locations.unreadable)} record(s) with an unreadable scope - check "
-          "the frames:", locations.unreadable)
+    _list(
+        f"{len(locations.unreadable)} record(s) with an unreadable scope - check "
+        "the frames:",
+        locations.unreadable,
+    )
     if locations.miscounts:
-        print(f"{len(locations.miscounts)} record(s) where the act's own count "
-              "disagrees:", file=out)
+        print(
+            f"{len(locations.miscounts)} record(s) where the act's own count "
+            "disagrees:",
+            file=out,
+        )
         for numac, declared, found in locations.miscounts:
             print(f"  {numac}  act says {declared}, extracted {found}", file=out)
     if locations.rejects:
-        print(f"{sum(locations.rejects.values())} fragment(s) dropped as prose, "
-              "most common:", file=out)
+        print(
+            f"{sum(locations.rejects.values())} fragment(s) dropped as prose, "
+            "most common:",
+            file=out,
+        )
         for fragment, count in locations.rejects.most_common(5):
             print(f"  x{count}  {fragment[:88]}", file=out)
 

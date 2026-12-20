@@ -29,7 +29,7 @@ MONTHS_ALT = "|".join(FRENCH_MONTHS)
 
 # The site renders ordinals glued to the next word: "du 1eroctobre 2023",
 # "les 1eret 2 août 2024".
-GLUED_ORDINAL_RE = re.compile(r"(\d)(er|re|ère)(?=[a-zà-ÿ])", re.I)
+GLUED_ORDINAL_RE = re.compile(r"(\d)(er|re|ère)(?=[a-zà-ÿ])", re.IGNORECASE)
 
 # One date, however much of it is written down. Longest form first: alternation
 # is leftmost-first, so "6 juin 2016" must be tried before "6" alone.
@@ -40,8 +40,9 @@ DATE_ATOM_RE = re.compile(
     rf"|(?P<m4>{MONTHS_ALT})"
     rf"|(?P<d4>\d{{1,2}})(?:er)?(?=\s*(?:,|et\b|au\b|jusqu|$))"
     rf"|(?P<y4>(?:19|20)\d{{2}})",
-    re.I,
+    re.IGNORECASE,
 )
+
 
 def resolve_dates(window: str) -> tuple[list[str], list[tuple[int, int | None]]]:
     """Read the dates in a window as (exact, coarse).
@@ -58,14 +59,16 @@ def resolve_dates(window: str) -> tuple[list[str], list[tuple[int, int | None]]]
     atoms: list[tuple[int | None, int | None, int | None]] = []
     for match in DATE_ATOM_RE.finditer(window):
         found = match.groupdict()
-        day = found["d1"] or found["d2"] or found["d4"]
-        month = found["m1"] or found["m2"] or found["m3"] or found["m4"]
-        year = found["y1"] or found["y3"] or found["y4"]
-        atoms.append((
-            int(day) if day else None,
-            FRENCH_MONTHS.get(month.lower()) if month else None,
-            int(year) if year else None,
-        ))
+        day_text = found["d1"] or found["d2"] or found["d4"]
+        month_text = found["m1"] or found["m2"] or found["m3"] or found["m4"]
+        year_text = found["y1"] or found["y3"] or found["y4"]
+        atoms.append(
+            (
+                int(day_text) if day_text else None,
+                FRENCH_MONTHS.get(month_text.lower()) if month_text else None,
+                int(year_text) if year_text else None,
+            )
+        )
 
     exact: list[str] = []
     coarse: list[tuple[int, int | None]] = []
@@ -98,7 +101,6 @@ def period_bounds(coarse: list[tuple[int, int | None]]) -> tuple[str, str]:
         starts.append(f"{year:04d}-{first:02d}-01")
         ends.append(f"{year:04d}-{last:02d}-{calendar.monthrange(year, last)[1]:02d}")
     return (min(starts), max(ends)) if starts else ("", "")
-
 
 
 def bounds(window: str) -> tuple[str, str, str]:

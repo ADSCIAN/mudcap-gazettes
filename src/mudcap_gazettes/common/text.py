@@ -5,7 +5,9 @@ import unicodedata
 
 # A movable article, written last in the French annexes ("Balme (La)") and first
 # elsewhere ("La Balme"). Dropped from comparison keys only, never from output.
-_ARTICLE_RE = re.compile(r"\((?:la|le|les|l['’])\)|^(?:la|le|les|l['’])\b", re.IGNORECASE)
+_ARTICLE_RE = re.compile(
+    r"\((?:la|le|les|l['’])\)|^(?:la|le|les|l['’])\b", re.IGNORECASE
+)
 _SAINT_RE = re.compile(r"\bst\b")
 _SAINTE_RE = re.compile(r"\bste\b")
 

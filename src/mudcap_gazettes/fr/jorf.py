@@ -350,6 +350,7 @@ def assemble(archive: Path, verbose: bool = False) -> dict[str, Record]:
         ``name -> record`` where ``name`` is the act's NOR, or its CID when it
         carries no NOR, so an act is never dropped for want of a filename.
     """
+
     def log(message: str) -> None:
         if verbose:
             print(message, file=sys.stderr)
@@ -417,9 +418,7 @@ def load_manifest() -> set[str]:
 
 def save_manifest(processed: set[str]) -> None:
     """Persist the set of processed daily archives."""
-    MANIFEST_PATH.write_text(
-        json.dumps(sorted(processed), indent=0), encoding="utf-8"
-    )
+    MANIFEST_PATH.write_text(json.dumps(sorted(processed), indent=0), encoding="utf-8")
 
 
 def download_daily(name: str) -> Path:
@@ -449,11 +448,7 @@ def update(since: str = DUMP_DATE, keep: bool = False) -> None:
     """
     processed = load_manifest()
     cutoff = f"JORF_{since}"
-    todo = [
-        name
-        for name in list_dailies()
-        if name >= cutoff and name not in processed
-    ]
+    todo = [name for name in list_dailies() if name >= cutoff and name not in processed]
     print(f"{len(todo)} new daily archive(s) to process since {since}", file=sys.stderr)
 
     total_new = 0
@@ -461,22 +456,31 @@ def update(since: str = DUMP_DATE, keep: bool = False) -> None:
         try:
             path = download_daily(name)
         except (RuntimeError, OSError) as error:
-            print(f"  [{index}/{len(todo)}] {name}: download failed ({error}), "
-                  f"will retry next run", file=sys.stderr)
+            print(
+                f"  [{index}/{len(todo)}] {name}: download failed ({error}), "
+                f"will retry next run",
+                file=sys.stderr,
+            )
             continue
         assembled = assemble(path)
         if assembled:
             written = write_acts(assembled)
             total_new += written
-            print(f"  [{index}/{len(todo)}] {name}: +{written} act(s) "
-                  f"[{', '.join(sorted(assembled))}]", file=sys.stderr)
+            print(
+                f"  [{index}/{len(todo)}] {name}: +{written} act(s) "
+                f"[{', '.join(sorted(assembled))}]",
+                file=sys.stderr,
+            )
         if not keep:
             path.unlink(missing_ok=True)
         processed.add(name)
         save_manifest(processed)
     held = len(list(ACTS_DIR.glob("*.json")))
-    print(f"folded {total_new} act version(s) from {len(todo)} daily archive(s); "
-          f"cache now holds {held} act(s)", file=sys.stderr)
+    print(
+        f"folded {total_new} act version(s) from {len(todo)} daily archive(s); "
+        f"cache now holds {held} act(s)",
+        file=sys.stderr,
+    )
 
 
 def dry_run(archive: Path) -> None:

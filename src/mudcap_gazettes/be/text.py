@@ -57,7 +57,7 @@ def extract_article_text(html: str) -> tuple[str, str, int | None]:
 # Each act on a scanned gazette page opens with its sequence marker, e.g.
 # "F. 82 - 1714" (F = French, N = Dutch), which is what separates one act from
 # the next when a page carries several.
-SECTION_MARKER_RE = re.compile(r"^#*\s*[FN]\.\s*\d{2}\s*[-—–]\s*\d+\s*$", re.M)
+SECTION_MARKER_RE = re.compile(r"^#*\s*[FN]\.\s*\d{2}\s*[-—–]\s*\d+\s*$", re.MULTILINE)
 
 
 def _normalise(text: str) -> str:
@@ -76,17 +76,17 @@ def trim_to_act(markdown: str, title: str) -> str:
     if not starts:
         return markdown.strip()
 
-    bounds = list(zip(starts, starts[1:] + [len(markdown)]))
+    bounds = list(zip(starts, [*starts[1:], len(markdown)], strict=True))
     words = set(_normalise(title).split()) - {"de", "du", "des", "la", "le", "les"}
     if not words:
-        return markdown[starts[0]:].strip()
+        return markdown[starts[0] :].strip()
 
     def overlap(bound: tuple[int, int]) -> float:
-        section = set(_normalise(markdown[bound[0]:bound[1]]).split())
+        section = set(_normalise(markdown[bound[0] : bound[1]]).split())
         return len(words & section) / len(words)
 
     best = max(bounds, key=overlap)
-    return strip_trailing_headings(markdown[best[0]:best[1]].strip())
+    return strip_trailing_headings(markdown[best[0] : best[1]].strip())
 
 
 # Headings that introduce the next item and are left dangling, without a body,
@@ -94,7 +94,7 @@ def trim_to_act(markdown: str, title: str) -> str:
 TRAILING_HEADING_RE = re.compile(
     r"(?:^#*\s*(?:VERTALING|TRADUCTION|(?:U|Ü)BERSETZUNG|MINISTERIE\b.*|"
     r"MINIST(?:E|È)RE\b.*|MINISTERIUM\b.*)\s*$\s*)+\Z",
-    re.M | re.I,
+    re.MULTILINE | re.IGNORECASE,
 )
 
 
@@ -109,7 +109,7 @@ def strip_trailing_headings(text: str) -> str:
 PAGE_HEADER_RE = re.compile(
     r"^\s*#*\s*\d*\s*(?:BELGISCH STAATSBLAD|MONITEUR BELGE)\s*[-—–]\s*[\d.]+\s*"
     r"[-—–]\s*(?:MONITEUR BELGE|BELGISCH STAATSBLAD)\s*\d*\s*$",
-    re.M | re.I,
+    re.MULTILINE | re.IGNORECASE,
 )
 
 # An act rarely fits on one page; this caps how far a continuation is followed.
@@ -169,7 +169,9 @@ def ocr_act(pdf_url: str, first_page: int) -> str:
     return "\n\n".join(pages).strip()
 
 
-def fetch_full_text(link: str, title: str = "", use_ocr: bool = True) -> tuple[str, str, str]:
+def fetch_full_text(
+    link: str, title: str = "", use_ocr: bool = True
+) -> tuple[str, str, str]:
     """Retrieve the text of one act as (text, text_source, pdf_url)."""
     html = http.cached_text(link, CACHE_DIR, encoding="iso-8859-1")
     if "Aide ELI" in html:
@@ -179,7 +181,9 @@ def fetch_full_text(link: str, title: str = "", use_ocr: bool = True) -> tuple[s
     # Keep the anchor on every row: it points at the exact page of the official
     # scan, the authoritative version of the act. The unanchored url is what
     # the OCR API needs, so the two are kept apart.
-    pdf_url = f"{pdf_base_url}#page={pdf_page}" if pdf_base_url and pdf_page else pdf_base_url
+    pdf_url = (
+        f"{pdf_base_url}#page={pdf_page}" if pdf_base_url and pdf_page else pdf_base_url
+    )
 
     if text:
         return text, "html", pdf_url

@@ -126,7 +126,7 @@ AREAS = {
 
 _PARENS_RE = re.compile(r"\s*\([^)]*\)")
 # "Lierre en province d'Anvers": the province only disambiguates.
-_PROVINCE_SUFFIX_RE = re.compile(r"\s+en\s+province\s+d.*$", re.I)
+_PROVINCE_SUFFIX_RE = re.compile(r"\s+en\s+province\s+d.*$", re.IGNORECASE)
 
 
 def key(name: str) -> str:
@@ -206,39 +206,40 @@ class Resolver:
         for row in mun24.itertuples(index=False):
             for suffix in names:
                 if k := key(getattr(row, "mun" + suffix)):
-                    resolver.lookup.setdefault(k, ((row.mun_code,), "municipality"))
+                    code = str(row.mun_code)
+                    resolver.lookup.setdefault(k, ((code,), "municipality"))
 
         # Sub-municipality names: unique ones resolve, shared ones wait for context.
         owners: dict[str, set[str]] = {}
         for row in sub24.itertuples(index=False):
             for suffix in names:
                 if k := key(getattr(row, "smun" + suffix)):
-                    owners.setdefault(k, set()).add(row.mun_code)
-        for k, codes in owners.items():
-            if len(codes) == 1:
-                resolver.lookup.setdefault(k, (tuple(codes), "sub-municipality"))
+                    owners.setdefault(k, set()).add(str(row.mun_code))
+        for k, owner_codes in owners.items():
+            if len(owner_codes) == 1:
+                resolver.lookup.setdefault(k, (tuple(owner_codes), "sub-municipality"))
             elif k not in resolver.lookup:
-                resolver.ambiguous[k] = codes
+                resolver.ambiguous[k] = owner_codes
 
         # Municipalities created in 2025, expanded to their 2024 parts through
         # the sub-municipalities, which did not change.
         parts = sub25.merge(sub24, on="smun_code", suffixes=("_25", "_24"))
-        succession = parts.groupby("mun_code_25")["mun_code_24"].agg(
-            lambda s: tuple(sorted(set(s)))
-        )
+        succession: dict[str, set[str]] = {}
+        for new, old in zip(parts["mun_code_25"], parts["mun_code_24"], strict=True):
+            succession.setdefault(str(new), set()).add(str(old))
         for row in mun25.itertuples(index=False):
-            codes = succession.get(row.mun_code, ())
-            if len(codes) > 1:
+            parents = tuple(sorted(succession.get(str(row.mun_code), set())))
+            if len(parents) > 1:
                 for suffix in names:
                     if k := key(getattr(row, "mun" + suffix)):
-                        resolver.lookup.setdefault(k, (codes, "merged-2025"))
+                        resolver.lookup.setdefault(k, (parents, "merged-2025"))
 
         # Aliases last, checked against the names they rely on.
         for source, target in ALIASES.items():
             if key(target) not in resolver.lookup:
                 raise RuntimeError(f"alias target not resolvable: {target}")
-            codes, _ = resolver.lookup[key(target)]
-            resolver.lookup.setdefault(key(source), (codes, "alias"))
+            target_codes, _ = resolver.lookup[key(target)]
+            resolver.lookup.setdefault(key(source), (target_codes, "alias"))
         return resolver
 
     def resolve(self, place: str) -> tuple[tuple[str, ...], str]:
@@ -284,13 +285,17 @@ class Resolver:
             One ``(codes, match_method)`` per place, as in :meth:`resolve`.
         """
         results = [self.resolve(p) for p in places]
-        for i, (codes, method) in enumerate(results):
+        for i, (_, method) in enumerate(results):
             if method != "ambiguous":
                 continue
             candidates = self.ambiguous[key(places[i])]
             neighbours = list(reversed(results[:i])) + results[i + 1 :]
             for other, other_method in neighbours:
-                if len(other) == 1 and other[0] in candidates and other_method != "ambiguous":
+                if (
+                    len(other) == 1
+                    and other[0] in candidates
+                    and other_method != "ambiguous"
+                ):
                     results[i] = (other, "sub-municipality-context")
                     break
         return results

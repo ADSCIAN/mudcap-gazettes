@@ -58,6 +58,7 @@ PLACE_COLUMNS = [
     "hazard_type",
     "event_start",
     "event_end",
+    "event_date_precision",
     "motivation",
 ]
 
@@ -83,44 +84,51 @@ def french() -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     acts = _read(f"fr/{FR_ACT_CSV}")
     communes = _read(f"fr/{FR_COMMUNE_CSV}")
-    places = pd.DataFrame({
-        "country": "FR",
-        "act_id": communes["nor"],
-        "status": communes["status"],
-        "place": communes["commune"],
-        "match_method": communes["gisco_match"].replace({"": "unmatched"}),
-        "lau_id": communes["lau_id"],
-        "lau_name": communes["lau_name"],
-        "nuts3": communes["nuts3"],
-        "nuts2": communes["nuts2"],
-        "nuts1": communes["nuts1"],
-        "hazard_code": communes["hazard_code"],
-        "hazard_label": communes["phenomene"],
-        "hazard_type": communes["hazard_type"],
-        "event_start": communes["event_start"],
-        "event_end": communes["event_end"],
-        "motivation": communes["motivation"],
-    })
-    has_places = (acts["n_communes"].replace("", "0").astype(int)
-                  + acts["n_communes_refused"].replace("", "0").astype(int)) > 0
-    out = pd.DataFrame({
-        "country": "FR",
-        "act_id": acts["nor"],
-        "authority": acts["authority"],
-        "title": acts["title"],
-        "link": acts["link"],
-        "act_category": acts["act_category"],
-        "regime": "catastrophe naturelle",
-        "hazard_terms": acts["hazard_terms"],
-        "hazard_type": acts["hazard_type"],
-        "event_start": acts["event_start_date"],
-        "event_end": acts["event_end_date"],
-        "event_date_precision": acts["event_start_date"].map(lambda v: "day" if v else ""),
-        "signature_date": acts["signature_date"],
-        "publication_date": acts["publication_date"],
-        "location_scope": has_places.map({True: "enumerated", False: "none"}),
-        "text_source": acts["text_source"],
-    })
+    places = pd.DataFrame(
+        {
+            "country": "FR",
+            "act_id": communes["nor"],
+            "status": communes["status"],
+            "place": communes["commune"],
+            "match_method": communes["gisco_match"].replace({"": "unmatched"}),
+            "lau_id": communes["lau_id"],
+            "lau_name": communes["lau_name"],
+            "nuts3": communes["nuts3"],
+            "nuts2": communes["nuts2"],
+            "nuts1": communes["nuts1"],
+            "hazard_code": communes["hazard_code"],
+            "hazard_label": communes["phenomene"],
+            "hazard_type": communes["hazard_type"],
+            "event_start": communes["event_start"],
+            "event_end": communes["event_end"],
+            "event_date_precision": communes["event_date_precision"],
+            "motivation": communes["motivation"],
+        }
+    )
+    has_places = (
+        acts["n_communes"].replace("", "0").astype(int)
+        + acts["n_communes_refused"].replace("", "0").astype(int)
+    ) > 0
+    out = pd.DataFrame(
+        {
+            "country": "FR",
+            "act_id": acts["nor"],
+            "authority": acts["authority"],
+            "title": acts["title"],
+            "link": acts["link"],
+            "act_category": acts["act_category"],
+            "regime": "catastrophe naturelle",
+            "hazard_terms": acts["hazard_terms"],
+            "hazard_type": acts["hazard_type"],
+            "event_start": acts["event_start_date"],
+            "event_end": acts["event_end_date"],
+            "event_date_precision": acts["event_date_precision"],
+            "signature_date": acts["signature_date"],
+            "publication_date": acts["publication_date"],
+            "location_scope": has_places.map({True: "enumerated", False: "none"}),
+            "text_source": acts["text_source"],
+        }
+    )
     return out, places
 
 
@@ -135,41 +143,46 @@ def belgian() -> tuple[pd.DataFrame, pd.DataFrame]:
     acts = _read(f"be/{BE_ACT_CSV}")
     lau = _read(f"be/{LAU_CSV_NAME}")
     by_act = acts.set_index("numac")
-    places = pd.DataFrame({
-        "country": "BE",
-        "act_id": lau["numac"],
-        "status": lau["status"],
-        "place": lau["place"],
-        "match_method": lau["match_method"],
-        "lau_id": lau["lau_id"],
-        "lau_name": lau["lau_name"],
-        "nuts3": lau["nuts3"],
-        "nuts2": lau["nuts2"],
-        "nuts1": lau["nuts1"],
-        # Belgian acts state hazards and dates for the whole act.
-        "hazard_label": lau["numac"].map(by_act["hazard_terms"]),
-        "hazard_type": lau["numac"].map(by_act["hazard_type"]),
-        "event_start": lau["numac"].map(by_act["event_start_date"]),
-        "event_end": lau["numac"].map(by_act["event_end_date"]),
-    })
-    out = pd.DataFrame({
-        "country": "BE",
-        "act_id": acts["numac"],
-        "authority": acts["author"],
-        "title": acts["title"],
-        "link": acts["link"],
-        "act_category": acts["act_category"],
-        "regime": acts["calamity_type"],
-        "hazard_terms": acts["hazard_terms"],
-        "hazard_type": acts["hazard_type"],
-        "event_start": acts["event_start_date"],
-        "event_end": acts["event_end_date"],
-        "event_date_precision": acts["event_date_precision"],
-        "signature_date": acts["promulgation_date"],
-        "publication_date": acts["publication_date"],
-        "location_scope": acts["location_scope"],
-        "text_source": acts["text_source"],
-    })
+    places = pd.DataFrame(
+        {
+            "country": "BE",
+            "act_id": lau["numac"],
+            "status": lau["status"],
+            "place": lau["place"],
+            "match_method": lau["match_method"],
+            "lau_id": lau["lau_id"],
+            "lau_name": lau["lau_name"],
+            "nuts3": lau["nuts3"],
+            "nuts2": lau["nuts2"],
+            "nuts1": lau["nuts1"],
+            # Belgian acts state hazards and dates for the whole act.
+            "hazard_label": lau["numac"].map(by_act["hazard_terms"]),
+            "hazard_type": lau["numac"].map(by_act["hazard_type"]),
+            "event_start": lau["numac"].map(by_act["event_start_date"]),
+            "event_end": lau["numac"].map(by_act["event_end_date"]),
+            "event_date_precision": lau["numac"].map(by_act["event_date_precision"]),
+        }
+    )
+    out = pd.DataFrame(
+        {
+            "country": "BE",
+            "act_id": acts["numac"],
+            "authority": acts["author"],
+            "title": acts["title"],
+            "link": acts["link"],
+            "act_category": acts["act_category"],
+            "regime": acts["calamity_type"],
+            "hazard_terms": acts["hazard_terms"],
+            "hazard_type": acts["hazard_type"],
+            "event_start": acts["event_start_date"],
+            "event_end": acts["event_end_date"],
+            "event_date_precision": acts["event_date_precision"],
+            "signature_date": acts["promulgation_date"],
+            "publication_date": acts["publication_date"],
+            "location_scope": acts["location_scope"],
+            "text_source": acts["text_source"],
+        }
+    )
     return out, places
 
 
@@ -206,6 +219,8 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame]:
     for name, table in (("acts", acts), ("act_municipalities", places)):
         table.to_csv(out / f"{name}.csv", index=False, encoding="utf-8")
         table.to_parquet(out / f"{name}.parquet", index=False)
-    print(f"combined: {len(acts):,} acts, {len(places):,} act x place rows -> {out}",
-          file=sys.stderr)
+    print(
+        f"combined: {len(acts):,} acts, {len(places):,} act x place rows -> {out}",
+        file=sys.stderr,
+    )
     return acts, places
