@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Caches and build outputs (released separately, see README)
+.cache/
+data/
+*.egg-info/
+build/
+dist/
+
+# Python tooling
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local editor and agent settings
+.claude/settings.local.json
