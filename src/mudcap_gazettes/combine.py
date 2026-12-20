@@ -217,7 +217,9 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame]:
     out = data_dir() / "combined"
     out.mkdir(parents=True, exist_ok=True)
     for name, table in (("acts", acts), ("act_municipalities", places)):
-        table.to_csv(out / f"{name}.csv", index=False, encoding="utf-8")
+        table.to_csv(
+            out / f"{name}.csv", index=False, encoding="utf-8", lineterminator="\n"
+        )
         table.to_parquet(out / f"{name}.parquet", index=False)
     print(
         f"combined: {len(acts):,} acts, {len(places):,} act x place rows -> {out}",

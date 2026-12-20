@@ -197,3 +197,7 @@ def test_export_release(tables: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sums = (release / "SHA256SUMS.txt").read_text(encoding="utf-8")
     assert "corpus/act_texts.jsonl.gz" in sums
     assert (release.parent / f"{release.name}.zip").exists()
+    # Plain LF everywhere, so checksums match whichever OS built the release.
+    for path in release.rglob("*"):
+        if path.suffix in {".csv", ".md", ".txt"}:
+            assert b"\r\n" not in path.read_bytes(), path.name

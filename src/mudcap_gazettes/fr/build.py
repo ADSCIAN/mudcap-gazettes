@@ -870,7 +870,9 @@ COMMUNE_FIELDS = [
 def write_csv(rows: list[Row], fields: list[str], path: Path) -> None:
     """Write ``rows`` to ``path`` as UTF-8 CSV with the given column order."""
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer = csv.DictWriter(
+            handle, fieldnames=fields, extrasaction="ignore", lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(rows)
 

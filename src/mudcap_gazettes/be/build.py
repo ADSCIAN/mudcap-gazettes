@@ -111,7 +111,7 @@ def run() -> pd.DataFrame:
     acts = pd.read_csv(act_csv(), dtype=str, keep_default_na=False)
     table = place_rows(acts, Resolver.build(), gisco.load("BE"))
     path = data_dir() / "be" / LAU_CSV_NAME
-    table.to_csv(path, index=False, encoding="utf-8")
+    table.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
 
     out = sys.stderr
     print(

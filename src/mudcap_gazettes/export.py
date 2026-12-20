@@ -68,7 +68,9 @@ def _checksums(folder: Path) -> None:
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f"{digest}  {path.relative_to(folder).as_posix()}")
-    (folder / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "SHA256SUMS.txt").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def run(out: Path | None = None, archive: bool = True) -> Path:
@@ -112,13 +114,13 @@ def run(out: Path | None = None, archive: bool = True) -> Path:
     }
     for path, table in tables.items():
         path.parent.mkdir(exist_ok=True)
-        table.to_csv(path, index=False, encoding="utf-8")
+        table.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
 
     corpus = _corpus(fr_acts, be_acts)
     (release / "corpus").mkdir()
     corpus.to_parquet(release / "corpus" / "act_texts.parquet", index=False)
     with gzip.open(
-        release / "corpus" / "act_texts.jsonl.gz", "wt", encoding="utf-8"
+        release / "corpus" / "act_texts.jsonl.gz", "wt", encoding="utf-8", newline="\n"
     ) as f:
         corpus.to_json(f, orient="records", lines=True, force_ascii=False)
 
@@ -141,12 +143,13 @@ def run(out: Path | None = None, archive: bool = True) -> Path:
         n_texts=f"{len(corpus):,}",
         n_ocr=f"{(be_acts['text_source'] == 'pdf-ocr').sum():,}",
     )
-    (release / "README.md").write_text(readme, encoding="utf-8")
+    (release / "README.md").write_text(readme, encoding="utf-8", newline="\n")
     (release / "LICENSE.txt").write_text(
         "Creative Commons Attribution 4.0 International (CC BY 4.0)\n"
         "https://creativecommons.org/licenses/by/4.0/legalcode\n\n"
         "Attribution: see README.md, Sources and licences.\n",
         encoding="utf-8",
+        newline="\n",
     )
     _checksums(release)
 
