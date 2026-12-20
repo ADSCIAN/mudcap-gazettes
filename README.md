@@ -132,9 +132,11 @@ table.
 
 ## Known limitations
 
-- **42 Belgian acts from before 1997 lack text** until their scans are run
-  through OCR (`text_source = pdf-pending-ocr`). Their title-level fields are
-  complete, but their place names are missing.
+- **48 Belgian acts from before 1997 exist only as scans.** Their text comes
+  from Mistral OCR (`text_source = pdf-ocr`). Misread names are mapped to
+  their municipality by aliases, but only when the list heading they sit under
+  settles them. Without an API key, these acts are flagged `pdf-pending-ocr`
+  and have no place names.
 - **French decrees from 1982 to 1993** are often in the Journal officiel dump by
   title only (`text_source = title-only`). Their recognized communes come from
   GASPAR when it holds the decree. GASPAR identifies some of these decrees only

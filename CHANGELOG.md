@@ -63,5 +63,9 @@ one package with a single command line, one output schema and one geography.
   their neighbors, 2025 mergers, or regions and provinces at NUTS level.
 - **Per-municipality table removed:** the old `calamites_by_lau.csv` is gone.
   Its area column held population density.
+- **Scanned acts:** the 48 acts that exist only as scans are read by OCR.
+  Province headings in their lists ("In de provincie Limburg") are no longer
+  taken for places, and OCR slips and pre-1977 names have aliases, each checked
+  against its list heading.
 - **Sections lists:** a list ending in ")." no longer leaves ")" on the last
   name.
