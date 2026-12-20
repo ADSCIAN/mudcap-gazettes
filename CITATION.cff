@@ -13,6 +13,10 @@ authors:
   - given-names: Damien
     family-names: Delforge
     affiliation: ADSCIAN
+  - given-names: Alice
+    family-names: Alonso
+  - given-names: Bram
+    family-names: Valkenborg
 version: 1.0.0
 date-released: 2026-12-20
 license: MIT
