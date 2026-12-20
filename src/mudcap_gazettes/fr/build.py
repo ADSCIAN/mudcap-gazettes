@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
 
+from mudcap_gazettes.common.frdates import bounds
 from mudcap_gazettes.common.paths import data_dir
 
 from .departements import DEPARTEMENTS
@@ -63,7 +64,9 @@ HAZARD_TYPE_BY_CODE: dict[str, str] = {
     "ECB": "Landslide",
     "EFA": "Landslide",
     "LVT": "Landslide",
-    "COB": "Landslide",
+    # In the CatNat vocabulary a "coulée de boue" is the runoff mudflow paired
+    # with flooding (ICB), not a wet mass movement, so it is filed with floods.
+    "COB": "Flood",
     "GET": "Landslide",
     "GER": "Landslide",
     "AVA": "Landslide",
@@ -78,22 +81,28 @@ HAZARD_TYPE_BY_CODE: dict[str, str] = {
     "DIV": "",
 }
 
-# Free-text "Phénomène naturel" (refused communes have no GASPAR code) -> EM-DAT
-# type. Longest / most specific patterns first; the first match wins.
-PHENOMENE_RULES: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"remont[ée]e de nappe", re.IGNORECASE), "Flood"),
-    (re.compile(r"s[ée]cheresse|r[ée]hydratation", re.IGNORECASE), "Drought"),
-    (re.compile(r"choc[s]? m[ée]canique", re.IGNORECASE), "Storm"),
-    (re.compile(r"inondation|coul[ée]e de boue|d[ée]bordement", re.IGNORECASE),
-     "Flood"),
-    (re.compile(r"mouvement[s]? de terrain|glissement|[ée]boulement|"
-                r"affaissement|effondrement", re.IGNORECASE), "Landslide"),
-    (re.compile(r"avalanche|lave torrentielle", re.IGNORECASE), "Landslide"),
-    (re.compile(r"s[ée]isme|sismique|tremblement de terre", re.IGNORECASE),
-     "Earthquake"),
-    (re.compile(r"temp[êe]te|cyclon|vent|gr[êe]le|neige", re.IGNORECASE), "Storm"),
-    (re.compile(r"raz[- ]de[- ]mar[ée]e|submersion", re.IGNORECASE), "Storm surge"),
-    (re.compile(r"[ée]ruption volcanique", re.IGNORECASE), "Volcanic activity"),
+# Free-text "Phénomène naturel" of the annexes -> GASPAR code, so refused and
+# GASPAR-less rows share the code list of the recognised ones. Most specific
+# first; the first match wins ("mouvements de terrain ... sécheresse" is SEC).
+PHENOMENE_CODES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"remont[ée]e de nappe", re.I), "IRN"),
+    (re.compile(r"s[ée]cheresse|r[ée]hydratation", re.I), "SEC"),
+    (re.compile(r"choc[s]? m[ée]canique|action des vagues", re.I), "CMV"),
+    (re.compile(r"lave[s]? torrentielle", re.I), "LVT"),
+    (re.compile(r"inondation|d[ée]bordement|submersion", re.I), "ICB"),
+    (re.compile(r"coul[ée]e[s]? de boue", re.I), "COB"),
+    (re.compile(r"avalanche", re.I), "AVA"),
+    (re.compile(r"[ée]boulement|chute[s]? de blocs", re.I), "ECB"),
+    (re.compile(r"effondrement|affaissement", re.I), "EFA"),
+    (re.compile(r"glissement", re.I), "GLT"),
+    (re.compile(r"mouvement[s]? de terrain", re.I), "MVT"),
+    (re.compile(r"s[ée]isme|secousse|tremblement de terre", re.I), "SEI"),
+    (re.compile(r"cyclon", re.I), "VCY"),
+    (re.compile(r"poids de la neige|neige", re.I), "PDN"),
+    (re.compile(r"gr[êe]le", re.I), "GRL"),
+    (re.compile(r"temp[êe]te|vents?\b", re.I), "TMP"),
+    (re.compile(r"raz[- ]de[- ]mar[ée]e", re.I), "RAZ"),
+    (re.compile(r"[ée]ruption volcanique", re.I), "VOL"),
 ]
 
 
@@ -102,11 +111,11 @@ def hazard_type_from_code(code: str) -> str:
     return HAZARD_TYPE_BY_CODE.get(code.upper(), "")
 
 
-def hazard_type_from_phenomene(text: str) -> str:
-    """Map an annexe's free-text 'Phénomène naturel' to a hazard type."""
-    for pattern, hazard in PHENOMENE_RULES:
+def hazard_code_from_phenomene(text: str) -> str:
+    """Map an annexe's free-text 'Phénomène naturel' to a GASPAR code, or ``""``."""
+    for pattern, code in PHENOMENE_CODES:
         if pattern.search(text):
-            return hazard
+            return code
     return ""
 
 
@@ -324,7 +333,25 @@ def _map_header(cells: list[str]) -> dict[int, str]:
 DEPT_LINE_RE = re.compile(
     r"d[ée]partement\s+(?:de\s+la\s+|de\s+l['’]|des?\s+|d['’]\s*)?(.+)", re.IGNORECASE
 )
-COMMUNE_RE = re.compile(r"communes?\s+d[e'’]\s*(.+)", re.IGNORECASE)
+# Anchored at the start of the line: an amending act's article 1 quotes the
+# entries it changes ("... en ce qui concerne la commune de X, sont remplacées
+# par ..."), and that prose must not be read as a list.
+# "Commune(s) de / d' / du / des X", or the bare "Commune X"; tolerates the
+# "Commne" typo of some annexes. "de La Roche" keeps its article: only the
+# preposition is consumed.
+COMMUNE_RE = re.compile(
+    r"^(?:[-–—•]\s*)?(?i:com+u?n+es?)\s+"
+    r"(?:(?i:du|des|de)\b\s*|(?i:d['’])\s*|(?=[A-ZÉÈÀÂÎÔÛÇ]))(.+)"
+)
+# Lines that sit between a hazard line and its list in the older layouts, or
+# close the annexe; never a list of communes.
+ADMIN_LINE_RE = re.compile(
+    r"^(?:(?:arrondissements?|cantons?|articles?|fait\s+[àa]|le\s+ministre|pour\s+le|"
+    r"vu|consid[ée]rant|au\s+lieu\s+de)\b|art\.)",
+    re.IGNORECASE,
+)
+# "Communes de Gornac et d'Arbis": the elided preposition stays on the item.
+ITEM_PREPOSITION_RE = re.compile(r"^(?:d['’]|de\s+)(?=[A-ZÉÈÀÂÎÔÛÇ])")
 # Split a "Communes de X, Y et Z" tail into names, on commas / semicolons and a
 # *spaced* "et" only, so hyphenated names ("Saint-Just-et-Vacquières") stay whole.
 COMMUNE_SPLIT_RE = re.compile(r"\s*[;,]\s*|\s+et\s+", re.IGNORECASE)
@@ -333,9 +360,13 @@ FOOTNOTE_RE = re.compile(r"\s*\(\d+\)\s*$")
 PHENOMENE_LINE_RE = re.compile(
     r"(inondation|coul[ée]e|mouvement|glissement|[ée]boulement|affaissement|"
     r"s[ée]cheresse|s[ée]isme|avalanche|temp[êe]te|submersion|"
-    r"effondrement|lave torrentielle)",
+    r"effondrement|lave torrentielle|vents?\b|cyclon|gr[êe]le|neige|vagues|"
+    r"nappe|chocs?\s+m[ée]caniques?)",
     re.IGNORECASE,
 )
+# "Communes non reconnues ... au titre des mouvements de terrain ...": a status
+# heading that also names the hazard of the list below it.
+HEADING_HAZARD_RE = re.compile(r"\bau\s+titre\s+(?:des?|du|de\s+la|d['’])\s*(.+)", re.I)
 
 
 def _despace(line: str) -> str:
@@ -404,14 +435,29 @@ def parse_annexe_prose(act: Act) -> list[Row]:
     rows: list[Row] = []
     status: str | None = None if has_split else "recognised"
     departement = phenomene = ""
+    # A hazard line can wrap ("... consécutifs à la sécheresse" / "et à la
+    # réhydratation des sols de janvier à décembre 2004"); the second half holds
+    # the dates, so a lower-case line right after a hazard line is glued back on.
+    after_phenomene = False
     for raw in lines:
         line = raw.strip(" .;:")
         if not line:
             continue
+        if after_phenomene and line[0].islower() and not COMMUNE_RE.match(line):
+            phenomene = f"{phenomene} {line}"
+            continue
+        # The 2019-2022 annexes drop the "Communes de" prefix: the list is the
+        # capitalised line right after the hazard line.
+        bare_list = (after_phenomene and status is not None and line[0].isupper()
+                     and not COMMUNE_RE.match(line) and not DEPT_LINE_RE.match(line)
+                     and not ADMIN_LINE_RE.match(line)
+                     and _prose_status(_despace(line)) is None)
+        after_phenomene = False
         new_status = _prose_status(_despace(line))
         if new_status is not None:
             status = new_status
-            phenomene = ""
+            hazard = HEADING_HAZARD_RE.search(line)
+            phenomene = hazard.group(1).strip() if hazard else ""
             continue
         if status is None:
             continue
@@ -419,14 +465,16 @@ def parse_annexe_prose(act: Act) -> list[Row]:
         if dept and "commune" not in line.lower():
             departement = canonical.get(fold(dept.group(1)), dept.group(1).title())
             continue
-        if PHENOMENE_LINE_RE.search(line) and "commune" not in line.lower():
+        if (PHENOMENE_LINE_RE.search(line) and "commune" not in line.lower()
+                and not ADMIN_LINE_RE.match(line)):
             phenomene = line
+            after_phenomene = True
             continue
-        match = COMMUNE_RE.search(line)
-        if not match:
+        match = COMMUNE_RE.match(line)
+        if not (match or bare_list):
             continue
-        for raw_name in COMMUNE_SPLIT_RE.split(match.group(1)):
-            name = FOOTNOTE_RE.sub("", raw_name).strip(" .;:")
+        for raw_name in COMMUNE_SPLIT_RE.split(match.group(1) if match else line):
+            name = ITEM_PREPOSITION_RE.sub("", FOOTNOTE_RE.sub("", raw_name).strip(" .;:"))
             if name:
                 rows.append({
                     "status": status,
@@ -575,6 +623,7 @@ def _rows_for(
                 "hazard_code": code, "hazard_type": hazard_type_from_code(code),
                 "phenomene": g["hazard_label"],
                 "event_start": g["event_start"], "event_end": g["event_end"],
+                "event_date_precision": "day" if g["event_start"] else "",
                 "motivation": motivation.get(_norm_name(g["commune"]), ""),
             })
     else:
@@ -606,13 +655,24 @@ def _rows_for(
 
 
 def _annexe_commune_row(nor: str, row: Row) -> Row:
-    """Shape one annexe-derived commune row (refused, or GASPAR-less)."""
+    """Shape one annexe-derived commune row (refused, or GASPAR-less).
+
+    The hazard code is read from the phénomène text. A prose annexe writes the
+    event dates into that text ("Inondations et coulées de boue du 5 au 6
+    novembre 2000"); they are read from it when the row has none of its own.
+    """
+    code = hazard_code_from_phenomene(row["phenomene"])
+    start, end = row["event_start"], row["event_end"]
+    precision = "day" if start else ""
+    if not start:
+        start, end, precision = bounds(row["phenomene"])
     return {
         "nor": nor, "code_insee": "", "commune": row["commune"],
         "departement": row["departement"], "status": row["status"],
-        "hazard_code": "", "hazard_type": hazard_type_from_phenomene(row["phenomene"]),
+        "hazard_code": code, "hazard_type": hazard_type_from_code(code),
         "phenomene": row["phenomene"],
-        "event_start": row["event_start"], "event_end": row["event_end"],
+        "event_start": start, "event_end": end,
+        "event_date_precision": precision,
         "motivation": row["motivation"],
     }
 
@@ -632,20 +692,47 @@ def _join_unique(values: list[str]) -> str:
 
 
 def act_rows_from_communes(
-    commune_rows: list[Row], acts: dict[str, Act]
+    commune_rows: list[Row],
+    acts: dict[str, Act],
+    gaspar_dates: dict[str, tuple[str, str]] | None = None,
 ) -> list[Row]:
-    """Aggregate the per-commune rows up to one row per arrêté."""
+    """Aggregate the per-commune rows up to one row per arrêté.
+
+    Parameters
+    ----------
+    commune_rows
+        The per-commune rows, with their GISCO fields attached.
+    acts
+        The JORF acts, keyed by NOR.
+    gaspar_dates
+        NOR -> (signature, publication) dates from GASPAR, used for the decrees
+        absent from the JORF dump (mostly 1982-1999).
+
+    Returns
+    -------
+    list of dict
+        One row per arrêté, with the columns of :data:`ACT_FIELDS`.
+    """
+    gaspar_dates = gaspar_dates or {}
     by_nor: dict[str, list[Row]] = defaultdict(list)
     for row in commune_rows:
         by_nor[row["nor"]].append(row)
 
+    # Every act is kept, also one whose annexe yielded no commune (a pure
+    # rectification), so the act table is the full list of decrees.
+    for nor in acts:
+        by_nor.setdefault(nor, [])
     out: list[Row] = []
     for nor, rows in by_nor.items():
         act = acts.get(nor, {})
         recognised = [r for r in rows if r["status"] == "recognised"]
         refused = [r for r in rows if r["status"] == "refused"]
-        starts = [r["event_start"] for r in recognised if r["event_start"]]
-        ends = [r["event_end"] for r in recognised if r["event_end"]]
+        # A refusal-only act still dates the event it examined.
+        dated = recognised or refused
+        starts = [r["event_start"] for r in dated if r["event_start"]]
+        ends = [r["event_end"] for r in dated if r["event_end"]]
+        precisions = {r.get("event_date_precision", "") for r in dated if r["event_start"]}
+        signature, publication = gaspar_dates.get(nor, ("", ""))
         hazard_types = sorted(
             {r["hazard_type"] for r in recognised if r["hazard_type"]}
         )
@@ -659,11 +746,15 @@ def act_rows_from_communes(
             "link": f"https://www.legifrance.gouv.fr/jorf/id/{act.get('cid', '')}"
             if act.get("cid") else "",
             "nor": nor,
-            "signature_date": act.get("date_texte", ""),
-            "publication_date": act.get("date_publi", ""),
+            "signature_date": act.get("date_texte", "") or signature,
+            "publication_date": act.get("date_publi", "") or publication,
             "event_start_date": min(starts) if starts else "",
             "event_end_date": max(ends) if ends else "",
-            "act_category": act_category(title),
+            "event_date_precision": "period" if "period" in precisions
+            else "day" if starts else "",
+            # GASPAR lists only recognitions, so a decree known from GASPAR
+            # alone is one.
+            "act_category": act_category(title) or ("recognition" if not act else ""),
             "hazard_terms": _join_unique([r["phenomene"] for r in recognised]),
             "hazard_type": ";".join(hazard_types),
             "commune_terms": _join_unique([r["commune"] for r in recognised]),
@@ -683,15 +774,16 @@ def act_rows_from_communes(
 
 ACT_FIELDS = [
     "authority", "title", "link", "nor", "signature_date", "publication_date",
-    "event_start_date", "event_end_date", "act_category", "hazard_terms",
+    "event_start_date", "event_end_date", "event_date_precision",
+    "act_category", "hazard_terms",
     "hazard_type", "commune_terms", "commune_insee", "departement_terms",
     "nuts3_terms", "n_nuts3", "n_communes", "communes_refused",
     "n_communes_refused", "text_source", "origine_publi", "text",
 ]
 COMMUNE_FIELDS = [
     "nor", "code_insee", "commune", "departement", "status", "hazard_code",
-    "hazard_type", "phenomene", "event_start", "event_end", "motivation",
-    *GISCO_FIELDS,
+    "hazard_type", "phenomene", "event_start", "event_end",
+    "event_date_precision", "motivation", *GISCO_FIELDS,
 ]
 
 
@@ -711,15 +803,20 @@ def run() -> None:
     for act in acts.values():
         annexe_rows, source = parse_annexes(act)
         act["_annexe_rows"] = annexe_rows
-        act["_source"] = source
         act["_text"] = act_full_text(act)
+        # Many 1982-1993 decrees are in the dump by title only: say so, rather
+        # than calling them unparsed.
+        act["_source"] = source if act["_text"].strip() else "title-only"
 
     gaspar = load_gaspar()
     commune_rows, report = join(acts, gaspar)
     # Attach the GISCO geography before aggregating, so the act rows can carry
     # the NUTS 3 regions their communes fall in.
     gisco_report = attach_gisco(commune_rows)
-    act_rows = act_rows_from_communes(commune_rows, acts)
+    dates = gaspar.groupby("nor")[["signature_date", "publication_date"]].first()
+    gaspar_dates = {str(nor): (r.signature_date, r.publication_date)
+                    for nor, r in dates.iterrows()}
+    act_rows = act_rows_from_communes(commune_rows, acts, gaspar_dates)
 
     out = data_dir() / "fr"
     out.mkdir(parents=True, exist_ok=True)
