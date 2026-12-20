@@ -20,6 +20,8 @@ one package with a single command line, one output schema and one geography.
   downloads.
 - **New `fr dump` step:** finds and downloads the latest Journal officiel bulk
   dump, which used to be a manual download.
+- **New `export` step:** assembles the data release, with the tables, the act
+  texts as a corpus, a data README and checksums.
 - **Engineering:** type hints checked by `mypy --strict`, NumPy docstrings,
   ruff, unit tests and CI.
 - **Outputs and references out of git:** outputs and reference layers are no

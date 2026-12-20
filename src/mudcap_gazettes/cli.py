@@ -17,6 +17,7 @@ Shared::
 
     mudcap-gazettes gisco [--refresh]              # LAU/NUTS reference tables
     mudcap-gazettes combine                        # -> data/combined/*.csv
+    mudcap-gazettes export [--out DIR] [--no-zip]  # -> data/release/ (Zenodo)
 """
 
 import argparse
@@ -66,6 +67,9 @@ def _parser() -> argparse.ArgumentParser:
     gisco = countries.add_parser("gisco", help="LAU/NUTS reference tables")
     gisco.add_argument("--refresh", action="store_true")
     countries.add_parser("combine", help="merge both countries' tables")
+    export = countries.add_parser("export", help="assemble the data release")
+    export.add_argument("--out", type=Path, help="parent folder (default data/release)")
+    export.add_argument("--no-zip", action="store_true", help="skip the zip archive")
     return parser
 
 
@@ -90,6 +94,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         from mudcap_gazettes import combine
 
         combine.run()
+    elif args.group == "export":
+        from mudcap_gazettes import export
+
+        export.run(out=args.out, archive=not args.no_zip)
 
 
 def _run_fr(args: argparse.Namespace) -> None:

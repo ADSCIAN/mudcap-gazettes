@@ -171,3 +171,29 @@ def test_combined_counts_and_names(tables: Path) -> None:
     # Belgian acts carry their hazard and dates down to every place.
     assert places.set_index("place").loc["Pepinster", "hazard_type"] == "Flood"
     assert set(places["event_start"]) == {"2021-07-14"}
+
+
+def test_export_release(tables: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mudcap_gazettes import export
+
+    monkeypatch.setattr(export, "data_dir", lambda: tables)
+    combine.run()
+    # The fixture country tables need a text column, as the real ones have.
+    for path, text in (
+        (tables / "fr" / combine.FR_ACT_CSV, "Article 1er. ..."),
+        (tables / "be" / combine.BE_ACT_CSV, ""),
+    ):
+        pd.read_csv(path, dtype=str).assign(text=text, text_source="html").to_csv(
+            path, index=False
+        )
+    release = export.run()
+    assert (release / "README.md").read_text(encoding="utf-8").count("$") == 0
+    corpus = pd.read_parquet(release / "corpus" / "act_texts.parquet")
+    assert list(corpus["act_id"]) == [
+        "INTE2100001A"
+    ]  # the empty Belgian text is left out
+    france = pd.read_csv(release / "france" / combine.FR_ACT_CSV)
+    assert "text" not in france.columns
+    sums = (release / "SHA256SUMS.txt").read_text(encoding="utf-8")
+    assert "corpus/act_texts.jsonl.gz" in sums
+    assert (release.parent / f"{release.name}.zip").exists()

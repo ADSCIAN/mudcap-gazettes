@@ -99,6 +99,7 @@ Belgian pipeline and the combined tables:
 uv run mudcap-gazettes be scrape            # search, fetch and read the acts
 uv run mudcap-gazettes be build
 uv run mudcap-gazettes combine
+uv run mudcap-gazettes export               # data release folder and zip
 ```
 
 Every request is cached under `.cache/`, so a rerun only fetches what is new.
@@ -107,6 +108,11 @@ acts published before 1997, which exist only as scans, and a fallback for act
 scopes the rules cannot read. Both need `MISTRAL_API_KEY` in the environment or
 in a `.env` file, are billed, and are cached; without a key the acts are flagged
 (`pdf-pending-ocr`, `unparsed`) instead.
+
+`export` writes the data release to `data/release/`. It holds the combined
+tables, the country tables without their text, the act texts as a separate
+corpus, a data README with the schema, sources and licence, and a checksum per
+file.
 
 `notebooks/overview.ipynb` describes the combined tables: coverage over time,
 hazards, and maps of recognitions per municipality.
