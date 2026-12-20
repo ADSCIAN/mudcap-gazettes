@@ -403,7 +403,7 @@ def split_outside_parens(chunk: str) -> list[str]:
 # (Amblève)" are not that: they are the commune's own disambiguating suffix, and
 # they have to stay whole.
 SECTIONS_OF_RE = re.compile(
-    r"\s*([^()]+?)\s*\(\s*sections?\s+d[eu'’]\s*(.+?)\)?\s*$", re.IGNORECASE
+    r"\s*([^()]+?)\s*\(\s*sections?\s+d[eu'’]\s*(.+?)\)?[\s.,;]*$", re.IGNORECASE
 )
 
 

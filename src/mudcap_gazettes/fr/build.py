@@ -86,7 +86,8 @@ HAZARD_TYPE_BY_CODE: dict[str, str] = {
 # first; the first match wins ("mouvements de terrain ... sécheresse" is SEC).
 PHENOMENE_CODES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"remont[ée]e de nappe", re.IGNORECASE), "IRN"),
-    (re.compile(r"s[ée]cheresse|r[ée]hydratation", re.IGNORECASE), "SEC"),
+    # "hors sécheresse géotechnique" excludes drought: those are MVT.
+    (re.compile(r"(?<!hors )s[ée]cheresse|r[ée]hydratation", re.IGNORECASE), "SEC"),
     (re.compile(r"choc[s]? m[ée]canique|action des vagues", re.IGNORECASE), "CMV"),
     (re.compile(r"lave[s]? torrentielle", re.IGNORECASE), "LVT"),
     (re.compile(r"inondation|d[ée]bordement|submersion", re.IGNORECASE), "ICB"),
