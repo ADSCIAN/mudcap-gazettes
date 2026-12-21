@@ -39,7 +39,7 @@ keep the columns both countries fill with the same meaning:
 **`acts`**: `country`, `act_id` (NOR or numac), `authority`, `title`, `link`,
 `act_category` (recognition, amendment, extension, procedural, translation),
 `regime` (catastrophe naturelle, or the Belgian calamity type), `hazard_terms`
-(verbatim), `hazard_type` (EM-DAT-style), `event_start`, `event_end`,
+(verbatim), `hazard_type` (standardized), `event_start`, `event_end`,
 `event_date_precision`, `signature_date`, `publication_date`, `location_scope`,
 `n_lau_recognised`, `n_lau_refused`, `text_source`.
 
